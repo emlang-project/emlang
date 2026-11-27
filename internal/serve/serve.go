@@ -3,19 +3,21 @@ package serve
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"sync"
 	"time"
 
 	"github.com/emlang-project/emlang/internal/config"
 	"github.com/emlang-project/emlang/internal/diagram"
-	"github.com/emlang-project/emlang/internal/parser"
+	"github.com/emlang-project/emlang/internal/loader"
 )
 
 const pollJS = `<script>
@@ -147,7 +149,12 @@ type state struct {
 	mu      sync.RWMutex
 	html    []byte
 	hash    string
-	lastMod time.Time
+	lastMod time.Time // latest modification time of the files of the last good render
+
+	// imported holds the files the last good render imported. The watcher
+	// checks them along with the main file. Only the watcher goroutine
+	// and Start use it.
+	imported []string
 
 	// lastErr is the last render error reported, so the same error is
 	// reported once while the file stays broken. Only the watcher
@@ -174,23 +181,23 @@ func (s *state) getHash() string {
 	return s.hash
 }
 
-// reload renders the file again if it changed since the last good render.
-// It reports a new diagram on stdout and a render error on stderr. A broken
-// file is rendered again on every call, since an editor may still be
-// writing it, but the same error is reported only once.
+// reload renders the file again if it or a file it imports changed since
+// the last good render. It reports a new diagram on stdout and a render
+// error on stderr. A broken file is rendered again on every call, since an
+// editor may still be writing it, but the same error is reported only once.
 func (s *state) reload(filePath string, cfg *config.Config, stdout, stderr io.Writer) {
 	info, err := os.Stat(filePath)
 	if err != nil {
 		return
 	}
 	s.mu.RLock()
-	changed := info.ModTime().After(s.lastMod)
+	lastMod := s.lastMod
 	s.mu.RUnlock()
-	if !changed {
+	if !info.ModTime().After(lastMod) && !changed(s.imported, lastMod) {
 		return
 	}
 
-	html, err := generate(filePath, cfg)
+	html, imported, err := generate(filePath, cfg)
 	if err != nil {
 		if err.Error() != s.lastErr {
 			s.lastErr = err.Error()
@@ -201,33 +208,67 @@ func (s *state) reload(filePath string, cfg *config.Config, stdout, stderr io.Wr
 	s.lastErr = ""
 
 	s.mu.Lock()
-	s.lastMod = info.ModTime()
+	s.lastMod = latestModTime(filePath, imported)
 	s.mu.Unlock()
+	s.imported = imported
 	s.update(html)
 	fmt.Fprintln(stdout, "Diagram updated.")
 }
 
-// generate parses the file and generates the wrapped HTML page.
-func generate(filePath string, cfg *config.Config) ([]byte, error) {
-	f, err := os.Open(filePath)
-	if err != nil {
-		return nil, err
+// changed reports whether one of files was modified after t, or can no
+// longer be read, so that the next render reports why.
+func changed(files []string, t time.Time) bool {
+	for _, f := range files {
+		info, err := os.Stat(f)
+		if err != nil || info.ModTime().After(t) {
+			return true
+		}
 	}
-	defer f.Close()
+	return false
+}
 
-	doc, err := parser.Parse(f)
+// latestModTime returns the latest modification time of the main file and
+// the files it imports. A file that cannot be read is skipped.
+func latestModTime(filePath string, imported []string) time.Time {
+	var latest time.Time
+	for _, f := range append([]string{filePath}, imported...) {
+		if info, err := os.Stat(f); err == nil && info.ModTime().After(latest) {
+			latest = info.ModTime()
+		}
+	}
+	return latest
+}
+
+// generate loads the file with its imports and generates the wrapped HTML
+// page. It also returns the OS paths of the imported files.
+func generate(filePath string, cfg *config.Config) ([]byte, []string, error) {
+	src, err := os.ReadFile(filePath)
 	if err != nil {
-		return nil, fmt.Errorf("parse error: %w", err)
+		return nil, nil, err
+	}
+
+	doc, err := loader.LoadFile(filePath, src)
+	if err != nil {
+		var lerr *loader.Error
+		if errors.As(err, &lerr) && lerr.Kind == loader.KindImport {
+			return nil, nil, fmt.Errorf("import error: %w", err)
+		}
+		return nil, nil, fmt.Errorf("parse error: %w", err)
+	}
+
+	imported := make([]string, len(doc.Imported))
+	for i, f := range doc.Imported {
+		imported[i] = filepath.FromSlash(f.Path)
 	}
 
 	gen := diagram.New()
 	gen.CSSOverrides = cfg.Diagram.CSS
 	fragment, err := gen.Generate(doc)
 	if err != nil {
-		return nil, fmt.Errorf("diagram generation error: %w", err)
+		return nil, nil, fmt.Errorf("diagram generation error: %w", err)
 	}
 
-	return wrapHTML(fragment, cfg.Diagram.Serve.Minimap), nil
+	return wrapHTML(fragment, cfg.Diagram.Serve.Minimap), imported, nil
 }
 
 // openBrowser tries to open the given URL in the default browser.
@@ -249,19 +290,14 @@ func openBrowser(url string) {
 
 // Start starts the live-reload HTTP server for the given file.
 func Start(filePath string, addr string, port int, cfg *config.Config) error {
-	html, err := generate(filePath, cfg)
+	html, imported, err := generate(filePath, cfg)
 	if err != nil {
 		return err
 	}
 
-	s := &state{}
+	s := &state{imported: imported}
 	s.update(html)
-
-	info, err := os.Stat(filePath)
-	if err != nil {
-		return err
-	}
-	s.lastMod = info.ModTime()
+	s.lastMod = latestModTime(filePath, imported)
 
 	// File watcher goroutine
 	ctx, cancel := context.WithCancel(context.Background())

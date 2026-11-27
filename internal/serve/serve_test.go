@@ -214,3 +214,60 @@ func TestReloadReportsErrorOnce(t *testing.T) {
 		t.Errorf("expected 2 error reports, got %d:\n%s", n, stderr.String())
 	}
 }
+
+func TestReloadWatchesImportedFiles(t *testing.T) {
+	dir := t.TempDir()
+	main := filepath.Join(dir, "model.yaml")
+	chapter := filepath.Join(dir, "chapter.yaml")
+	cfg := &config.Config{}
+
+	start := time.Now().Add(-time.Hour)
+	write := func(path, content string, mtime time.Time) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, mtime, mtime); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(main, "imports:\n  - chapter.yaml\n", start)
+	write(chapter, "slices:\n  First:\n    - e: E\n", start)
+
+	html, imported, err := generate(main, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(imported) != 1 || imported[0] != chapter {
+		t.Fatalf("expected %s to be imported, got %q", chapter, imported)
+	}
+	s := &state{imported: imported, lastMod: latestModTime(main, imported)}
+	s.update(html)
+
+	var stdout, stderr bytes.Buffer
+
+	// Editing the imported file renders the diagram again.
+	write(chapter, "slices:\n  Second:\n    - e: E\n", start.Add(time.Second))
+	s.reload(main, cfg, &stdout, &stderr)
+	if !strings.Contains(string(s.getHTML()), "Second") {
+		t.Errorf("expected the edited chapter to be rendered, stderr:\n%s", stderr.String())
+	}
+
+	// No change: nothing is reported.
+	stdout.Reset()
+	s.reload(main, cfg, &stdout, &stderr)
+	if stdout.Len() != 0 {
+		t.Errorf("expected no output without a change, got:\n%s", stdout.String())
+	}
+
+	// Removing the imported file reports the error once.
+	if err := os.Remove(chapter); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 3; i++ {
+		s.reload(main, cfg, &stdout, &stderr)
+	}
+	if n := strings.Count(stderr.String(), "import error"); n != 1 {
+		t.Errorf("expected 1 import error report, got %d:\n%s", n, stderr.String())
+	}
+}

@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path"
-	"path/filepath"
 	"sort"
 
 	"github.com/emlang-project/emlang/internal/ast"
@@ -189,7 +187,7 @@ func readSource(arg string) ([]byte, string, error) {
 	var content []byte
 	var err error
 	if arg == "-" {
-		name = "<stdin>"
+		name = loader.StdinName
 		content, err = io.ReadAll(os.Stdin)
 	} else {
 		content, err = os.ReadFile(arg)
@@ -223,43 +221,23 @@ func loadDocument(arg string) (*ast.Document, string, error) {
 		return nil, name, err
 	}
 
-	cwd, err := os.Getwd()
-	if err != nil {
+	var doc *ast.Document
+	if arg == "-" {
+		doc, err = loader.LoadStdin(content)
+	} else {
+		doc, err = loader.LoadFile(arg, content)
+	}
+	var lerr *loader.Error
+	switch {
+	case err == nil:
+		return doc, name, nil
+	case errors.As(err, &lerr) && lerr.Kind == loader.KindImport:
+		return nil, name, inputError(fmt.Sprintf("Import error in %v", err))
+	case lerr != nil:
+		return nil, name, inputError(fmt.Sprintf("Parse error in %v", err))
+	default:
 		return nil, name, inputError(fmt.Sprintf("Error reading input: %v", err))
 	}
-
-	// The loader works on absolute paths, so that two spellings of one
-	// file give the same name. Messages show the main file as given and
-	// the others relative to the current directory.
-	main := name
-	dir := filepath.ToSlash(cwd)
-	if arg != "-" {
-		abs, err := filepath.Abs(arg)
-		if err != nil {
-			return nil, name, inputError(fmt.Sprintf("Error reading input: %v", err))
-		}
-		main = filepath.ToSlash(abs)
-		dir = path.Dir(main)
-	}
-	l := &loader.Loader{Name: func(n string) string {
-		if n == main {
-			return name
-		}
-		if rel, err := filepath.Rel(cwd, filepath.FromSlash(n)); err == nil {
-			return rel
-		}
-		return filepath.FromSlash(n)
-	}}
-
-	doc, err := l.LoadSource(main, dir, content)
-	if err != nil {
-		var lerr *loader.Error
-		if errors.As(err, &lerr) && lerr.Kind == loader.KindImport {
-			return nil, name, inputError(fmt.Sprintf("Import error in %v", err))
-		}
-		return nil, name, inputError(fmt.Sprintf("Parse error in %v", err))
-	}
-	return doc, name, nil
 }
 
 func cmdParse(args []string) {
