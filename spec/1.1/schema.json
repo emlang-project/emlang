@@ -1,17 +1,41 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/emlang-project/spec/schema.json",
+  "$id": "https://emlang-project.github.io/spec/1.1/schema.json",
   "title": "Emlang",
   "description": "Schema for Emlang - Event Modeling DSL",
   "type": "object",
   "properties": {
+    "imports": {
+      "$ref": "#/$defs/imports"
+    },
     "slices": {
       "$ref": "#/$defs/slices"
     }
   },
-  "required": ["slices"],
+  "anyOf": [
+    { "required": ["slices"] },
+    { "required": ["imports"] }
+  ],
   "additionalProperties": false,
   "$defs": {
+    "imports": {
+      "description": "Files whose slices join this document",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/importPath"
+          }
+        }
+      ]
+    },
+    "importPath": {
+      "description": "Path relative to this file, with / as separator: not empty, not absolute, not a URL, no backslash",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*://)[^\\\\]*$"
+    },
     "slices": {
       "description": "Named slices",
       "oneOf": [
