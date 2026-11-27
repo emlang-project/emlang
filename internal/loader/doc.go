@@ -24,10 +24,11 @@
 // directories give the same name, and shows them relative to the current
 // directory through Loader.Name.
 //
-// An imported file must hold exactly one YAML document (section 5.2). A
-// slice name is defined once in an import set (section 7.2). The comment
-// above an imported document is not kept: its slices join a document
-// that has its own comment.
+// An imported file holds at most one YAML document, and an empty file
+// adds nothing (section 5.2). It is still part of the import set, so
+// diagram --serve watches it. A slice name is defined once in an import
+// set (section 7.2). The comment above an imported document is not kept:
+// its slices join a document that has its own comment.
 //
 // Each error is an *Error. It names the file and the line at fault, not a
 // position in the assembled document, and the chain of imports that leads

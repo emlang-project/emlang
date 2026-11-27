@@ -208,15 +208,6 @@ func TestLoadErrors(t *testing.T) {
 			want: "a.yaml: an imported file must hold one document, found 2 (import chain: model.yaml:2)",
 		},
 		{
-			name: "empty file",
-			files: map[string]string{
-				"model.yaml": "imports:\n  - a.yaml\n",
-				"a.yaml":     "",
-			},
-			kind: KindImport,
-			want: "a.yaml: an imported file must hold one document, found 0 (import chain: model.yaml:2)",
-		},
-		{
 			name: "collision between imported files",
 			files: map[string]string{
 				"model.yaml":    "imports:\n  - slices/a.yaml\n  - slices/b.yaml\n",
@@ -257,5 +248,23 @@ func TestLoadMissingMainFile(t *testing.T) {
 	_, err := mapLoader(nil).Load("model.yaml")
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("expected fs.ErrNotExist, got %v", err)
+	}
+}
+
+func TestLoadEmptyFile(t *testing.T) {
+	files := map[string]string{
+		"model.yaml": "imports:\n  - empty.yaml\n  - a.yaml\nslices:\n  Main:\n    - c: Main\n",
+		"empty.yaml": "",
+		"a.yaml":     "slices:\n  A:\n    - c: A\n",
+	}
+	doc, err := mapLoader(files).Load("model.yaml")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got := doc.SubDocs[0].SliceOrder; !reflect.DeepEqual(got, []string{"Main", "A"}) {
+		t.Errorf("slice order: got %q", got)
+	}
+	if len(doc.Imported) != 2 || doc.Imported[0].Path != "empty.yaml" {
+		t.Errorf("an empty file is still part of the import set")
 	}
 }

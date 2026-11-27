@@ -201,17 +201,22 @@ func (w *walk) visit(importer, dir string, imp *ast.Import, chain []Link) error 
 	if err != nil {
 		return &Error{Kind: KindParse, File: shown, Chain: chain, Err: err}
 	}
-	if len(doc.SubDocs) != 1 {
+	if len(doc.SubDocs) > 1 {
 		return &Error{Kind: KindImport, File: shown, Chain: chain,
 			Err: fmt.Errorf("an imported file must hold one document, found %d", len(doc.SubDocs))}
 	}
-	sub := doc.SubDocs[0]
-	setFile(sub, shown)
 
 	if !w.read[name] {
 		w.read[name] = true
 		w.doc.Imported = append(w.doc.Imported, &ast.SourceFile{Path: name, Source: src})
 	}
+
+	// An empty file adds nothing.
+	if len(doc.SubDocs) == 0 {
+		return nil
+	}
+	sub := doc.SubDocs[0]
+	setFile(sub, shown)
 
 	for _, sliceName := range sub.SliceOrder {
 		slice := sub.Slices[sliceName]
