@@ -1,10 +1,16 @@
 # Emlang specification
 
-The toolchain implements the Emlang specification, kept in its own
-repository:
+The toolchain implements the Emlang specification, kept in `spec/`, one
+directory per minor version: `spec/<major>.<minor>/spec.md` and
+`spec/<major>.<minor>/schema.json`. The highest version is the current
+one; the CLI implements it and `specVersion` in `cmd/emlang/main.go`
+names it.
 
-- https://github.com/emlang-project/spec/blob/main/SPEC.md
-- https://github.com/emlang-project/spec/blob/main/schema.json
+- A new version starts as an exact copy of the previous directory, in a
+  commit of its own, so the next commit shows what the version changes.
+- A patch release of the spec is edited in place.
+- A spec version lands in the same branch as its implementation in the
+  CLI.
 
 # Documentation writing guidelines
 
@@ -53,8 +59,8 @@ Reference, and Try Emlang, in that order.
 
 - `index.html`: the home page. What Emlang is, examples, getting
   started (install, first diagram), use cases.
-- `spec.html`: a readable summary of the specification. It follows
-  `SPEC.md` in the spec repository and links to it; when the spec
+- `spec.html`: a readable summary of the current specification. It
+  follows `spec/<version>/spec.md` and links to it; when the spec
   changes, this page changes too.
 - `cli.html`: the CLI reference. Installation, then one section per
   command with its usage, arguments, flags, and examples.
@@ -111,6 +117,8 @@ on each `v*` tag, or by hand (`gh workflow run docs.yml`).
 
 - The workflow adds `emlang.wasm` and `wasm_exec.js`, built from the same
   Go version. Never commit either one under `docs/`.
+- The workflow also publishes the schema of each spec version at
+  `spec/<version>/schema.json` on the site.
 - The `emlang-project.github.io` repository only holds the published
   site: each publication replaces its content. Never edit it.
 - Preview the site locally as described in `CONTRIBUTING.md`.

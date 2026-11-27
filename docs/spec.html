@@ -29,7 +29,7 @@
     <div class="container">
         <div class="page-header">
             <h1>Specification</h1>
-            <p>Emlang language specification v1.0.0. See also the <a href="https://github.com/emlang-project/spec/blob/main/SPEC.md">SPEC.md</a> and <a href="https://github.com/emlang-project/spec/blob/main/schema.json">schema.json</a> on GitHub.</p>
+            <p>Emlang language specification v1.1.0. See also the full <a href="https://github.com/emlang-project/emlang/blob/main/spec/1.1/spec.md">specification</a> on GitHub, and its <a href="spec/1.1/schema.json">JSON Schema</a>.</p>
         </div>
 
         <div class="content-layout">
@@ -40,10 +40,10 @@
             <p>Emlang is a YAML-based DSL for describing systems with Event Modeling patterns.</p>
             <ul class="rules">
                 <li>An Emlang file must be a valid YAML file</li>
-                <li>Each YAML document must contain a <code>slices</code> top-level key</li>
+                <li>Each YAML document must contain a <code>slices</code> top-level key, unless it contains an <code>imports</code> key</li>
                 <li><code>slices</code> may be empty</li>
                 <li>A file may contain multiple YAML documents separated by <code>---</code></li>
-                <li>The root object must not contain properties other than <code>slices</code></li>
+                <li>The root object must not contain properties other than <code>slices</code> and <a href="#imports"><code>imports</code></a></li>
             </ul>
             <div class="code-wrapper">
                 <button class="copy-btn" onclick="copyCode(this)">Copy</button>
@@ -310,6 +310,67 @@
             </div>
         </section>
 
+        <section id="imports">
+            <h2>Imports</h2>
+            <p>A document can import other files. Each imported file adds its slices to the timeline of the document that imports it. Imports split a large model into files, for example one per chapter.</p>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># model.yaml</span>
+<span class="hljs-attr">imports:</span>
+  - <span class="hljs-string">chapters/registration.yaml</span>
+  - <span class="hljs-string">chapters/reporting.yaml</span>
+
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">Start registration:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Visitor/Landing page</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">StartRegistration</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Visitor/RegistrationStarted</span></code></pre>
+            </div>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># chapters/registration.yaml</span>
+<span class="hljs-attr">imports:</span>
+  - <span class="hljs-string">../shared/errors.yaml</span>    <span class="hljs-comment"># relative to chapters/</span>
+
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">Submit registration:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Visitor/Submit button</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserRegistered</span></code></pre>
+            </div>
+            <p>The timeline is <code>Start registration</code>, <code>Submit registration</code>, the slices of <code>shared/errors.yaml</code>, then those of <code>chapters/reporting.yaml</code>.</p>
+
+            <h3 id="import-paths">Paths</h3>
+            <ul class="rules">
+                <li><code>imports</code> is a list of file paths, or empty</li>
+                <li>A document with <code>imports</code> may omit <code>slices</code></li>
+                <li>A path is relative to the file that lists it, and uses <code>/</code> as separator on every system</li>
+                <li>A path may contain <code>..</code></li>
+                <li>A path names the file exactly, extension included</li>
+                <li>A path must not be empty, absolute, a URL, or contain <code>\</code></li>
+                <li>A path that names no file is an error</li>
+            </ul>
+
+            <h3 id="imported-files">Imported Files</h3>
+            <ul class="rules">
+                <li>An import takes all the slices of the file</li>
+                <li>An imported file must be a valid Emlang file on its own</li>
+                <li>An imported file must not contain more than one YAML document. An empty file adds nothing</li>
+                <li>An imported file may import other files. An import cycle is an error</li>
+                <li>A file counts once. Its slices take the place of its first appearance; later imports of the same file have no effect</li>
+                <li>In a file with several YAML documents, each document has its own imports</li>
+                <li>Each file is parsed on its own: a YAML anchor is not visible in another file</li>
+            </ul>
+
+            <h3 id="import-order">Timeline Order</h3>
+            <ul class="rules">
+                <li>The slices of a document come first</li>
+                <li>The slices of each imported file follow, in the order of <code>imports</code></li>
+                <li>The slices of an imported file are followed by those of its own imports, before the next file of the list</li>
+                <li>A slice name must be defined only once across all the files</li>
+            </ul>
+        </section>
+
         <section id="comments">
             <h2>Comments</h2>
             <p>Standard YAML comments (<code>#</code>) may be used anywhere.</p>
@@ -335,6 +396,7 @@
                     <li><a href="#slices">Slices</a></li>
                     <li><a href="#tests">Tests</a></li>
                     <li><a href="#documents">Document Structure</a></li>
+                    <li><a href="#imports">Imports</a></li>
                     <li><a href="#comments">Comments</a></li>
                 </ul>
             </div>
