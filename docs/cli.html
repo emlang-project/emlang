@@ -534,6 +534,8 @@ cat model.yaml | emlang diagram -o diagram.html -</code></pre>
                 <li>A path is relative to the file that lists it.</li>
                 <li>The imports of a document read from stdin are relative to the current directory.</li>
                 <li>Two paths name the same file when they are equal once <code>./</code>, <code>..</code> and doubled <code>/</code> are resolved. Symbolic links are not followed, and case matters.</li>
+                <li>An imported file must be a regular file of at most 10 MB.</li>
+                <li>A model can import any file the user running <code>emlang</code> can read, with enough <code>..</code> in the path. Run <code>emlang</code> on a model written by someone else in an isolated environment, such as a CI job without access to secrets.</li>
                 <li>An error gives the file and the line at fault, then the chain of imports that leads to that file.</li>
                 <li><code>fmt</code> formats each file on its own, without reading its imports.</li>
                 <li><code>diagram --serve</code> regenerates the diagram when an imported file changes.</li>

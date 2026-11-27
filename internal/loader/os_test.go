@@ -48,3 +48,36 @@ func TestLoadFile(t *testing.T) {
 		t.Errorf("stdin resolves against the current directory, got %q", got)
 	}
 }
+
+func TestLoadFileOnlyRegularFiles(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "chapters"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	big := filepath.Join(dir, "big.yaml")
+	f, err := os.Create(big)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Truncate(MaxFileSize + 1); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	t.Chdir(dir)
+
+	tests := []struct {
+		path string
+		want string
+	}{
+		{"chapters", "model.yaml:2:5: cannot read chapters: not a regular file"},
+		{"big.yaml", "model.yaml:2:5: cannot read big.yaml: file is larger than 10 MB"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.path, func(t *testing.T) {
+			_, err := LoadFile("model.yaml", []byte("imports:\n  - "+tt.path+"\n"))
+			if err == nil || err.Error() != tt.want {
+				t.Errorf("got %v, want %q", err, tt.want)
+			}
+		})
+	}
+}

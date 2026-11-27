@@ -30,6 +30,12 @@
 // set (section 7.2). The comment above an imported document is not kept:
 // its slices join a document that has its own comment.
 //
+// On the OS file system, the loader reads only regular files of at most
+// MaxFileSize bytes. A path with enough .. names any file, and the model
+// may come from someone else: a device or a FIFO would make the read
+// never end. Imports are not confined to a directory, so the CLI
+// documents that it reads every file a model imports.
+//
 // Each error is an *Error. It names the file and the line at fault, not a
 // position in the assembled document, and the chain of imports that leads
 // to that file (section 6).

@@ -1,6 +1,8 @@
 package loader
 
 import (
+	"fmt"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -10,6 +12,41 @@ import (
 
 // StdinName is the name of a main document read from stdin.
 const StdinName = "<stdin>"
+
+// MaxFileSize is the largest file the loader reads from the OS file system.
+const MaxFileSize = 10 << 20
+
+// readRegularFile reads a regular file of at most MaxFileSize bytes. A
+// model chooses the paths it imports, and a path with enough .. can name
+// any file. A device such as /dev/zero would never end, and opening a
+// FIFO would block, so the file is checked with Stat before it is opened.
+// The read is limited too, in case the file grows in between.
+func readRegularFile(name string) ([]byte, error) {
+	info, err := os.Stat(name)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("not a regular file")
+	}
+	if info.Size() > MaxFileSize {
+		return nil, fmt.Errorf("file is larger than %d MB", MaxFileSize>>20)
+	}
+
+	f, err := os.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	src, err := io.ReadAll(io.LimitReader(f, MaxFileSize+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(src) > MaxFileSize {
+		return nil, fmt.Errorf("file is larger than %d MB", MaxFileSize>>20)
+	}
+	return src, nil
+}
 
 // LoadFile assembles src, the content of the file at the OS path p, with
 // the files it imports. Errors show the main file as p and the other files

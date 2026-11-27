@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -75,7 +74,7 @@ func chainText(chain []Link) string {
 // Names are slash-separated paths.
 type Loader struct {
 	// ReadFile returns the content of a file. When nil, the loader reads
-	// from the OS file system.
+	// from the OS file system, with readRegularFile.
 	ReadFile func(name string) ([]byte, error)
 	// Name returns the name of a file shown in errors and set in the
 	// File fields of the AST. When nil, the name is used as is.
@@ -86,7 +85,7 @@ func (l *Loader) readFile(name string) ([]byte, error) {
 	if l.ReadFile != nil {
 		return l.ReadFile(name)
 	}
-	return os.ReadFile(filepath.FromSlash(name))
+	return readRegularFile(filepath.FromSlash(name))
 }
 
 func (l *Loader) name(name string) string {
