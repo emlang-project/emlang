@@ -2,7 +2,7 @@
 //
 // Format works on the yaml.v3 node tree of the source, not on the AST: it
 // renames element keys, collapses a slice without tests to the direct
-// form, orders keys, and trims names, then lets the yaml.v3 encoder write
+// form, orders keys (imports before slices at the root), and trims names, then lets the yaml.v3 encoder write
 // the tree back. Everything the AST doesn't model, such as comments,
 // quoting, and the style of prop values, is written back as it was.
 //

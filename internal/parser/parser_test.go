@@ -1156,3 +1156,20 @@ func TestParseImportsErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestParseDocumentCommentOnImports(t *testing.T) {
+	input := `# Registration model
+imports:
+  - a.yaml
+slices:
+  A:
+    - c: A
+`
+	doc, err := Parse(strings.NewReader(input))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got := doc.SubDocs[0].Comment; got != "Registration model" {
+		t.Errorf("document comment: got %q", got)
+	}
+}

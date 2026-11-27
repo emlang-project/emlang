@@ -583,3 +583,29 @@ func TestComments_DroppedTestsKey(t *testing.T) {
 		t.Errorf("roundtrip mismatch:\nfirst:\n%s\nsecond:\n%s", out, out2)
 	}
 }
+
+func TestImportsBeforeSlices(t *testing.T) {
+	input := `# Registration model
+slices:
+  A:
+    - command: A
+imports:
+  - chapters/registration.yaml
+  - ./shared/errors.yaml
+`
+	want := `# Registration model
+imports:
+  - chapters/registration.yaml
+  - ./shared/errors.yaml
+slices:
+  A:
+    - c: A
+`
+	doc, err := parser.Parse(strings.NewReader(input))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if got := string(mustFormat(t, doc, Options{})); got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}

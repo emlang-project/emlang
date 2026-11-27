@@ -83,6 +83,8 @@ type formatter struct {
 }
 
 func (f *formatter) formatDocument(node *yaml.Node) {
+	moveImportsFirst(node)
+
 	_, sliceMap := mappingEntry(node, "slices")
 	if sliceMap == nil || sliceMap.Kind != yaml.MappingNode {
 		return
@@ -238,6 +240,24 @@ func mappingEntry(m *yaml.Node, name string) (*yaml.Node, *yaml.Node) {
 		}
 	}
 	return nil, nil
+}
+
+// moveImportsFirst puts the imports key before the slices key. The comment
+// above the document is attached to the first key, so it moves to the new
+// first key and stays at the top.
+func moveImportsFirst(node *yaml.Node) {
+	if node.Kind != yaml.MappingNode || len(node.Content) < 4 || node.Content[0].Value == "imports" {
+		return
+	}
+	imports, _ := mappingEntry(node, "imports")
+	if imports == nil {
+		return
+	}
+	first := node.Content[0]
+	top := first.HeadComment
+	first.HeadComment = imports.HeadComment
+	imports.HeadComment = top
+	reorderKeys(node, "imports", "slices")
 }
 
 // reorderKeys moves the given keys first, in order, followed by the others.

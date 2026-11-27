@@ -90,6 +90,11 @@ func parseDocument(root *yaml.Node, lead string, doc *ast.Document, subDoc *ast.
 		return fmt.Errorf("expected mapping at root, got %v", docNode.Kind)
 	}
 
+	// The comment above the document is attached to its first key.
+	if len(docNode.Content) > 0 {
+		subDoc.Comment = commentText(lead, root.HeadComment, docNode.Content[0].HeadComment)
+	}
+
 	for i := 0; i < len(docNode.Content); i += 2 {
 		keyNode := docNode.Content[i]
 		valueNode := docNode.Content[i+1]
@@ -113,7 +118,6 @@ func parseDocument(root *yaml.Node, lead string, doc *ast.Document, subDoc *ast.
 				subDoc.Slices[name] = slice
 			}
 			subDoc.SliceOrder = sliceOrder
-			subDoc.Comment = commentText(lead, root.HeadComment, keyNode.HeadComment)
 
 		default:
 			return fmt.Errorf("unknown top-level key %q at line %d", keyNode.Value, keyNode.Line)
