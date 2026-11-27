@@ -31,7 +31,7 @@ Emlang defines 5 element types, each with multiple prefix forms:
 | Command   | `c:`  | `cmd:`  | `command:`   |
 | Event     | `e:`  | `evt:`  | `event:`     |
 | Exception | `x:`  | `err:`  | `exception:` |
-| View      | `v:`  | —       | `view:`      |
+| View      | `v:`  |         | `view:`      |
 
 - All prefix forms of a given type are semantically equivalent
 - An element MUST contain exactly one type key
@@ -83,7 +83,7 @@ Emlang defines 5 element types, each with multiple prefix forms:
 - Properties are OPTIONAL
 - Properties MUST be defined under a `props` key
 - The `props` value MUST be an object or empty (null value in YAML)
-- The structure of `props` is free-form — consuming tools decide how to interpret them
+- The structure of `props` is free-form. Consuming tools decide how to interpret it
 
 ```yaml
 - c: RegisterUser
