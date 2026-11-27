@@ -69,7 +69,7 @@ global functions:
 
 | Function | Returns |
 |----------|---------|
-| `emlangRender(source, css?)` | `{html, lint}`, or `{error}`. `css` is an optional object of CSS variable overrides. |
+| `emlangRender(source, css?, files?, name?)` | `{html, lint}`, or `{error}`. `css` is an optional object of CSS variable overrides. `files` is an optional object of path to content, read for the imports. `name` is the path of `source` among them, `model.yaml` by default. Each lint item has `rule`, `message`, `file`, `line`, `column` and `severity`. |
 | `emlangFormat(source, keys?)` | `{yaml}`, or `{error}`. `keys` is `"short"` (default) or `"long"`. |
 | `emlangVersion()` | The version string. |
 
