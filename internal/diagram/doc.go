@@ -30,6 +30,7 @@
 // A browser without anchor positioning shows the diagram without the
 // connectors.
 //
-// The HTML id of each document is derived from a hash of the source, so
-// several diagrams on one page don't share ids or styles.
+// The HTML id of each document is derived from a hash of the source and
+// of the files it imports, so several diagrams on one page don't share ids
+// or styles.
 package diagram

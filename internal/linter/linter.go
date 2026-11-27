@@ -30,6 +30,7 @@ func (s Severity) String() string {
 type Issue struct {
 	Rule     string
 	Message  string
+	File     string // file of the element, as set by the loader; empty from parser.Parse
 	Line     int
 	Column   int
 	Severity Severity
@@ -68,13 +69,14 @@ func (l *Linter) Lint(doc *ast.Document) []Issue {
 	return l.issues
 }
 
-func (l *Linter) addIssue(rule, message string, line, column int, severity Severity) {
+func (l *Linter) addIssue(rule, message, file string, line, column int, severity Severity) {
 	if l.IgnoreRules[rule] {
 		return
 	}
 	l.issues = append(l.issues, Issue{
 		Rule:     rule,
 		Message:  message,
+		File:     file,
 		Line:     line,
 		Column:   column,
 		Severity: severity,
@@ -100,7 +102,7 @@ func (l *Linter) lintSlice(name string, slice *ast.Slice) {
 			if !l.isFollowedByCommand(slice.Elements, i) {
 				l.addIssue("trigger-without-command",
 					"trigger should be followed by a command",
-					elem.Line, elem.Column, SeverityWarning)
+					elem.File, elem.Line, elem.Column, SeverityWarning)
 			}
 		}
 
@@ -109,7 +111,7 @@ func (l *Linter) lintSlice(name string, slice *ast.Slice) {
 			if !l.isFollowedByEventOrException(slice.Elements, i) {
 				l.addIssue("command-without-event",
 					"command should be followed by an event or exception",
-					elem.Line, elem.Column, SeverityWarning)
+					elem.File, elem.Line, elem.Column, SeverityWarning)
 			}
 		}
 
@@ -117,7 +119,7 @@ func (l *Linter) lintSlice(name string, slice *ast.Slice) {
 			if !hasCommandInSeq {
 				l.addIssue("orphan-exception",
 					"exception without preceding command",
-					elem.Line, elem.Column, SeverityWarning)
+					elem.File, elem.Line, elem.Column, SeverityWarning)
 			}
 		}
 	}
@@ -125,7 +127,7 @@ func (l *Linter) lintSlice(name string, slice *ast.Slice) {
 	if !hasEvent {
 		l.addIssue("slice-missing-event",
 			fmt.Sprintf("slice %q has no events", name),
-			0, 0, SeverityWarning)
+			slice.File, slice.Line, slice.Column, SeverityWarning)
 	}
 
 }
@@ -181,7 +183,7 @@ func (l *Linter) lintViews(sd *ast.SubDoc) {
 			if elem.Type == ast.ElementView && !fed[elem.Name] {
 				l.addIssue("view-without-event",
 					fmt.Sprintf("view %q is not preceded by an event in any slice", elem.Name),
-					elem.Line, elem.Column, SeverityWarning)
+					elem.File, elem.Line, elem.Column, SeverityWarning)
 			}
 		}
 	}
@@ -214,7 +216,7 @@ func (l *Linter) lintTestElements(sd *ast.SubDoc) {
 				if suggestion := closestStep(elem, steps); suggestion != "" {
 					message += fmt.Sprintf(" (did you mean %q?)", suggestion)
 				}
-				l.addIssue("unknown-test-element", message, elem.Line, elem.Column, SeverityWarning)
+				l.addIssue("unknown-test-element", message, elem.File, elem.Line, elem.Column, SeverityWarning)
 			}
 		}
 	}

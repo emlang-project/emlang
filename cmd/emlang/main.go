@@ -2,9 +2,12 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
+	"path"
+	"path/filepath"
 	"sort"
 
 	"github.com/emlang-project/emlang/internal/ast"
@@ -13,6 +16,7 @@ import (
 	"github.com/emlang-project/emlang/internal/diagram"
 	"github.com/emlang-project/emlang/internal/formatter"
 	"github.com/emlang-project/emlang/internal/linter"
+	"github.com/emlang-project/emlang/internal/loader"
 	"github.com/emlang-project/emlang/internal/parser"
 	"github.com/emlang-project/emlang/internal/serve"
 	"github.com/spf13/pflag"
@@ -163,7 +167,7 @@ func cmdInit() {
 }
 
 func parseFile(arg string) (*ast.Document, string) {
-	doc, name, err := readDocument(arg)
+	doc, name, err := loadDocument(arg)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -178,34 +182,83 @@ type inputError string
 
 func (e inputError) Error() string { return string(e) }
 
-// readDocument reads and parses arg, a file path or "-" for stdin. It
-// returns the name to show in messages along with the document.
-func readDocument(arg string) (*ast.Document, string, error) {
-	var input io.Reader
-	var name string
-
+// readSource reads arg, a file path or "-" for stdin. It returns the name
+// to show in messages along with the content.
+func readSource(arg string) ([]byte, string, error) {
+	name := arg
+	var content []byte
+	var err error
 	if arg == "-" {
-		content, err := io.ReadAll(os.Stdin)
-		if err != nil {
-			return nil, "<stdin>", inputError(fmt.Sprintf("Error reading input: %v", err))
-		}
-		input = bytes.NewReader(content)
 		name = "<stdin>"
+		content, err = io.ReadAll(os.Stdin)
 	} else {
-		f, err := os.Open(arg)
-		if err != nil {
-			return nil, arg, inputError(fmt.Sprintf("Error reading input: %v", err))
-		}
-		defer f.Close()
-		input = f
-		name = arg
+		content, err = os.ReadFile(arg)
 	}
+	if err != nil {
+		return nil, name, inputError(fmt.Sprintf("Error reading input: %v", err))
+	}
+	return content, name, nil
+}
 
-	doc, err := parser.Parse(input)
+// readDocument reads and parses arg without resolving its imports, for
+// fmt, which formats each file on its own.
+func readDocument(arg string) (*ast.Document, string, error) {
+	content, name, err := readSource(arg)
+	if err != nil {
+		return nil, name, err
+	}
+	doc, err := parser.Parse(bytes.NewReader(content))
 	if err != nil {
 		return nil, name, inputError(fmt.Sprintf("Parse error in %s: %v", name, err))
 	}
+	return doc, name, nil
+}
 
+// loadDocument reads arg, a file path or "-" for stdin, and assembles it
+// with the files it imports. The imports of stdin are resolved against
+// the current directory.
+func loadDocument(arg string) (*ast.Document, string, error) {
+	content, name, err := readSource(arg)
+	if err != nil {
+		return nil, name, err
+	}
+
+	cwd, err := os.Getwd()
+	if err != nil {
+		return nil, name, inputError(fmt.Sprintf("Error reading input: %v", err))
+	}
+
+	// The loader works on absolute paths, so that two spellings of one
+	// file give the same name. Messages show the main file as given and
+	// the others relative to the current directory.
+	main := name
+	dir := filepath.ToSlash(cwd)
+	if arg != "-" {
+		abs, err := filepath.Abs(arg)
+		if err != nil {
+			return nil, name, inputError(fmt.Sprintf("Error reading input: %v", err))
+		}
+		main = filepath.ToSlash(abs)
+		dir = path.Dir(main)
+	}
+	l := &loader.Loader{Name: func(n string) string {
+		if n == main {
+			return name
+		}
+		if rel, err := filepath.Rel(cwd, filepath.FromSlash(n)); err == nil {
+			return rel
+		}
+		return filepath.FromSlash(n)
+	}}
+
+	doc, err := l.LoadSource(main, dir, content)
+	if err != nil {
+		var lerr *loader.Error
+		if errors.As(err, &lerr) && lerr.Kind == loader.KindImport {
+			return nil, name, inputError(fmt.Sprintf("Import error in %v", err))
+		}
+		return nil, name, inputError(fmt.Sprintf("Parse error in %v", err))
+	}
 	return doc, name, nil
 }
 
@@ -510,7 +563,7 @@ func cmdLint(args []string, cfg *config.Config) {
 // lintFile lints one file and prints its report. A file that cannot be
 // read or parsed counts as one error.
 func lintFile(arg string, cfg *config.Config) (errorCount, warningCount int) {
-	doc, name, err := readDocument(arg)
+	doc, name, err := loadDocument(arg)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1, 0
@@ -543,8 +596,12 @@ func lintFile(arg string, cfg *config.Config) (errorCount, warningCount int) {
 		if issue.Severity == linter.SeverityError {
 			severity = "error"
 		}
+		file := issue.File
+		if file == "" {
+			file = name
+		}
 		fmt.Printf("%s:%d:%d: %s: %s [%s]\n",
-			name, issue.Line, issue.Column, severity, issue.Message, issue.Rule)
+			file, issue.Line, issue.Column, severity, issue.Message, issue.Rule)
 	}
 
 	fmt.Println("----------------------------------------")

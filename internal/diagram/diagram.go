@@ -26,10 +26,23 @@ func New() *Generator {
 	return &Generator{}
 }
 
-// contentHash returns the first 12 hex characters of the SHA-1 hash of raw.
-func contentHash(raw []byte) string {
-	h := sha1.Sum(raw)
-	return fmt.Sprintf("%x", h)[:12]
+// contentHash returns the first 12 hex characters of the SHA-1 hash of the
+// source of doc and of the files it imports. A document without imports
+// keeps the hash of its source alone.
+func contentHash(doc *ast.Document) string {
+	if len(doc.Imported) == 0 {
+		h := sha1.Sum(doc.RawSource)
+		return fmt.Sprintf("%x", h)[:12]
+	}
+	h := sha1.New()
+	h.Write(doc.RawSource)
+	for _, f := range doc.Imported {
+		h.Write([]byte{0})
+		h.Write([]byte(f.Path))
+		h.Write([]byte{0})
+		h.Write(f.Source)
+	}
+	return fmt.Sprintf("%x", h.Sum(nil))[:12]
 }
 
 // documentID returns the HTML id for a subdocument,
@@ -207,7 +220,7 @@ type propData struct {
 // --- Build template data ---
 
 func (g *Generator) buildDiagramData(doc *ast.Document) (diagramData, error) {
-	hash := contentHash(doc.RawSource)
+	hash := contentHash(doc)
 
 	var overrides []cssOverride
 	if len(g.CSSOverrides) > 0 {

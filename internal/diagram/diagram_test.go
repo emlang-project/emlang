@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/emlang-project/emlang/internal/ast"
 	"github.com/emlang-project/emlang/internal/parser"
 )
 
@@ -621,7 +622,7 @@ slices:
 	}
 
 	out := string(html)
-	id := documentID(contentHash([]byte(input)), 0)
+	id := documentID(contentHash(&ast.Document{RawSource: []byte(input)}), 0)
 
 	assertContains(t, out, `anchor-name: --`+id+`-1"`)
 	assertContains(t, out, `anchor-name: --`+id+`-5"`)
