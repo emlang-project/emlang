@@ -146,7 +146,7 @@ emlang init</code></pre>
 
         <section id="parse">
             <h2>emlang parse</h2>
-            <p>Parse and display the structure of a YAML document. Useful for inspecting slices, elements, and tests.</p>
+            <p>Parse and display the structure of a YAML document. Useful for inspecting slices, elements, and tests. The slices of the files it <a href="#imports" style="color: var(--violet-6);">imports</a> are shown too.</p>
 
             <h3>Usage</h3>
             <pre><code>emlang parse &lt;file&gt;</code></pre>
@@ -185,7 +185,7 @@ cat model.yaml | emlang parse -</code></pre>
 
         <section id="lint">
             <h2>emlang lint</h2>
-            <p>Analyze YAML files for issues and best practices. Returns a list of warnings and errors with file location.</p>
+            <p>Analyze YAML files for issues and best practices. Returns a list of warnings and errors with file location. Each file is linted with the files it <a href="#imports" style="color: var(--violet-6);">imports</a>.</p>
 
             <h3>Usage</h3>
             <pre><code>emlang lint &lt;file&gt;...</code></pre>
@@ -221,6 +221,7 @@ Summary: 0 error(s), 2 warning(s)</code></pre>
             <p>With several files:</p>
             <ul class="rules">
                 <li>Each file is linted on its own and gets its own report.</li>
+                <li>An issue in an imported file is reported with the path of that file.</li>
                 <li>A file that cannot be read or parsed counts as one error. The other files are still linted.</li>
                 <li>A last line gives the totals: <code>Total: 3 file(s), 0 error(s), 2 warning(s)</code>.</li>
                 <li>The exit code is 1 if any file has an error.</li>
@@ -295,10 +296,11 @@ emlang -c custom-config.yaml lint model.yaml</code></pre>
             <ul class="plain">
                 <li>Element keys use one style: short (<code>e</code>) or long (<code>event</code>).</li>
                 <li>A slice without tests uses the direct form, a list of elements without a <code>steps</code> key.</li>
-                <li>Keys follow a fixed order: <code>steps</code> before <code>tests</code>; <code>given</code>, <code>when</code>, then <code>then</code>; the element type before <code>props</code>.</li>
+                <li>Keys follow a fixed order: <code>imports</code> before <code>slices</code>; <code>steps</code> before <code>tests</code>; <code>given</code>, <code>when</code>, then <code>then</code>; the element type before <code>props</code>.</li>
                 <li>Element names and swimlanes are trimmed: <code>" Lane / Name "</code> becomes <code>"Lane/Name"</code>.</li>
             </ul>
-            <p>Comments, quoting, prop values, and the order of slices, tests, elements and props are kept as written.</p>
+            <p>Comments, quoting, prop values, import paths, and the order of slices, tests, elements and props are kept as written.</p>
+            <p>Each file is formatted on its own. <code>fmt</code> does not read the files it imports.</p>
 
             <h3>Usage</h3>
             <pre><code>emlang fmt [flags] &lt;file&gt;...</code></pre>
@@ -448,7 +450,7 @@ cat model.yaml | emlang fmt -</code></pre>
 
             <h3>Output modes</h3>
             <p>By default, the generated HTML is printed to stdout. Use <code>-o</code> to write to a file instead, or <code>--serve</code> to start a live-reload development server.</p>
-            <p>The <code>--serve</code> flag watches the input file for changes, regenerates the diagram automatically, and opens your browser. It cannot be combined with <code>-o</code> or stdin (<code>-</code>).</p>
+            <p>The <code>--serve</code> flag watches the input file and the files it imports, regenerates the diagram when one of them changes, and opens your browser. It cannot be combined with <code>-o</code> or stdin (<code>-</code>).</p>
             <p>To show a minimap of the diagram in the served page, set <a href="config.html#diagram" style="color: var(--violet-6);"><code>diagram.serve.minimap</code></a> to <code>true</code>.</p>
             <p>Diagram appearance can be customized via the <a href="#config-diagram" style="color: var(--violet-6);">diagram configuration</a>.</p>
 
@@ -522,7 +524,22 @@ cat model.yaml | emlang diagram -o diagram.html -</code></pre>
             <pre><code>emlang version</code></pre>
 
             <h3>Output</h3>
-            <pre><code>emlang version v1.1.0 (spec 1.0.0)</code></pre>
+            <pre><code>emlang version v1.5.0 (spec 1.1.0)</code></pre>
+        </section>
+
+        <section id="imports">
+            <h2>Imports</h2>
+            <p>A document can list other files under its <code>imports</code> key, as described in the <a href="spec.html#imports" style="color: var(--violet-6);">specification</a>. <code>parse</code>, <code>lint</code> and <code>diagram</code> read the main file and every file it imports, then work on one document that holds all their slices.</p>
+            <ul class="rules">
+                <li>A path is relative to the file that lists it.</li>
+                <li>The imports of a document read from stdin are relative to the current directory.</li>
+                <li>Two paths name the same file when they are equal once <code>./</code>, <code>..</code> and doubled <code>/</code> are resolved. Symbolic links are not followed, and case matters.</li>
+                <li>An error gives the file and the line at fault, then the chain of imports that leads to that file.</li>
+                <li><code>fmt</code> formats each file on its own, without reading its imports.</li>
+                <li><code>diagram --serve</code> regenerates the diagram when an imported file changes.</li>
+            </ul>
+            <pre><code>Import error in model.yaml:3:5: file chapters/reporting.yaml not found
+Parse error in shared/errors.yaml: slice "Show errors": unknown key "q" at line 3 (import chain: model.yaml:2 -> chapters/registration.yaml:2)</code></pre>
         </section>
 
         <section id="stdin">
@@ -537,6 +554,7 @@ emlang diagram -
 emlang diagram -o output.html -</code></pre>
             </div>
             <p>The <code>--serve</code> flag in the <code>diagram</code> command does not support stdin, since it needs to watch the file for changes.</p>
+            <p>The <a href="#imports" style="color: var(--violet-6);">imports</a> of a document read from stdin are relative to the current directory. Run <code>emlang</code> from the directory of the file.</p>
         </section>
 
         <section id="exit-codes">
@@ -589,6 +607,7 @@ emlang diagram -o output.html -</code></pre>
                     <li><a href="#fmt">emlang fmt</a></li>
                     <li><a href="#diagram">emlang diagram</a></li>
                     <li><a href="#version">emlang version</a></li>
+                    <li><a href="#imports">Imports</a></li>
                     <li><a href="#stdin">Stdin Support</a></li>
                     <li><a href="#exit-codes">Exit Codes</a></li>
                     <li><a href="config.html">Configuration</a></li>

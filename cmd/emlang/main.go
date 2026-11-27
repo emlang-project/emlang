@@ -20,7 +20,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-const specVersion = "1.0.0"
+const specVersion = "1.1.0"
 
 func main() {
 	args, configPath := extractConfigFlag(os.Args[1:])

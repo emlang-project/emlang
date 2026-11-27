@@ -1,6 +1,6 @@
 <img src="docs/logo.svg" alt="Emlang" width="160">
 
-The toolchain for [Emlang](https://emlang-project.github.io/), a YAML-based language for [Event Modeling](https://eventmodeling.org/). It implements the [Emlang Specification v1.0.0](https://github.com/emlang-project/spec).
+The toolchain for [Emlang](https://emlang-project.github.io/), a YAML-based language for [Event Modeling](https://eventmodeling.org/). It implements the [Emlang Specification v1.1.0](https://github.com/emlang-project/spec).
 
 [![release](https://img.shields.io/github/v/release/emlang-project/emlang)](https://github.com/emlang-project/emlang/releases/latest)
 [![ci](https://github.com/emlang-project/emlang/actions/workflows/ci.yml/badge.svg)](https://github.com/emlang-project/emlang/actions/workflows/ci.yml)
@@ -8,6 +8,7 @@ The toolchain for [Emlang](https://emlang-project.github.io/), a YAML-based lang
 
 ## Features
 
+- Imports: splits a large model into chapter files, assembled into one model.
 - Lint: checks a model against the specification and common Event Modeling mistakes.
 - Format: rewrites a model in a canonical form, keeping its comments.
 - Diagram: generates an HTML diagram, with a live-reload server while editing.
