@@ -22,6 +22,13 @@ type Document struct {
 	Slices    map[string]*Slice // merged (backwards compat)
 	SubDocs   []*SubDoc         // per YAML document
 	RawSource []byte            // raw YAML input
+	Imported  []*SourceFile     // files read for imports, in the order they were read
+}
+
+// SourceFile is a file read for an import, with its content.
+type SourceFile struct {
+	Path   string // name of the file, as the loader resolved it
+	Source []byte // raw YAML content
 }
 
 // Slice represents a named slice (sequence of elements).
@@ -32,6 +39,9 @@ type Slice struct {
 	Tests     map[string]*Test // attached tests (extended form only)
 	TestOrder []string         // insertion order of test names
 	Comment   string           // comment above the slice, without '#'
+	File      string           // file that defines the slice, set by the loader
+	Line      int              // source line of the slice name (1-based)
+	Column    int              // source column of the slice name (1-based)
 }
 
 // Test represents a test with Given-When-Then structure.
@@ -110,6 +120,7 @@ type Element struct {
 	Name     string      // element name (may include Swimlane/Name)
 	Swimlane string      // extracted swimlane if present
 	Props    []PropEntry // free-form properties (ordered)
+	File     string      // file that holds the element, set by the loader
 	Line     int         // source line (1-based)
 	Column   int         // source column (1-based)
 }

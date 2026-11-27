@@ -199,6 +199,8 @@ func parseSlices(node *yaml.Node) (map[string]*ast.Slice, []string, error) {
 			return nil, nil, fmt.Errorf("slice %q: %w", sliceName, err)
 		}
 		slice.Comment = commentText(keyNode.HeadComment)
+		slice.Line = keyNode.Line
+		slice.Column = keyNode.Column
 		slices[sliceName] = slice
 		order = append(order, sliceName)
 	}
