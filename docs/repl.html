@@ -122,6 +122,40 @@ header button:hover { background: #5f3dc4; border-color: #5f3dc4; }
   color: #adb5bd;
 }
 
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  background: #f8f9fa;
+  border-bottom: 1px solid #dee2e6;
+  flex-shrink: 0;
+}
+
+.tabs button {
+  padding: 0.3rem 0.7rem;
+  border: none;
+  border-right: 1px solid #dee2e6;
+  background: transparent;
+  color: #495057;
+  cursor: pointer;
+  font-family: monospace;
+  font-size: 0.75rem;
+}
+
+.tabs button:hover { background: #e9ecef; }
+
+.tabs button.active {
+  background: #fff;
+  color: #212529;
+  font-weight: 600;
+}
+
+.tabs .close {
+  margin-left: 0.4rem;
+  color: #adb5bd;
+}
+
+.tabs .close:hover { color: #c92a2a; }
+
 .preview-header {
   display: flex;
   align-items: center;
@@ -302,6 +336,7 @@ header button:hover { background: #5f3dc4; border-color: #5f3dc4; }
 
 <div class="main">
   <div class="editor-pane">
+    <div class="tabs" id="tabs"></div>
     <textarea id="editor"></textarea>
   </div>
   <div class="resize-handle" id="resize-handle"></div>
@@ -339,7 +374,7 @@ CodeMirror.defineMode("emlang", function() {
     x: "em-exception", err: "em-exception", exception: "em-exception"
   };
   var stepKeyPattern = /^(command|exception|trigger|event|view|cmd|evt|trg|err|c|e|v|x|t):\s*/;
-  var structKeyPattern = /^(slices|steps|tests|props|given|when|then):/;
+  var structKeyPattern = /^(imports|slices|steps|tests|props|given|when|then):/;
 
   return {
     startState: function() {
@@ -412,6 +447,104 @@ var zoom = 100;
 var savedScroll = { x: 0, y: 0 };
 var backend = null;
 
+// The playground holds several files, one CodeMirror document each. The
+// first one, model.yaml, is the main document: it is always the one
+// rendered, and the others are the files it can import.
+var MAIN = "model.yaml";
+var files = [];
+var active = 0;
+var tabs = document.getElementById("tabs");
+
+function loadFiles() {
+  var stored = null;
+  try { stored = JSON.parse(localStorage.getItem("emlang-repl-files")); } catch(e) {}
+  if (!Array.isArray(stored) || stored.length === 0) {
+    stored = [{ name: MAIN, src: localStorage.getItem("emlang-repl-src") || "slices:\n" }];
+  }
+  files = stored.map(function(f) { return { name: f.name, doc: CodeMirror.Doc(f.src, "emlang") }; });
+}
+
+function saveFiles() {
+  localStorage.setItem("emlang-repl-files", JSON.stringify(files.map(function(f) {
+    return { name: f.name, src: f.doc.getValue() };
+  })));
+}
+
+function selectFile(i) {
+  active = i;
+  cm.swapDoc(files[i].doc);
+  renderTabs();
+  cm.focus();
+}
+
+// askFileName asks for a path relative to model.yaml, as written under
+// imports. It returns null when the name is empty or already taken.
+function askFileName(current) {
+  var name = prompt("File path, as written under imports:", current);
+  if (name === null) return null;
+  name = name.trim().replace(/^(\.\/)+/, "");
+  if (!name) return null;
+  for (var i = 0; i < files.length; i++) {
+    if (files[i].name === name && name !== current) {
+      alert(name + " already exists.");
+      return null;
+    }
+  }
+  return name;
+}
+
+function addFile() {
+  var name = askFileName("chapters/chapter.yaml");
+  if (!name) return;
+  files.push({ name: name, doc: CodeMirror.Doc("slices:\n", "emlang") });
+  saveFiles();
+  selectFile(files.length - 1);
+  scheduleRender();
+}
+
+function renameFile(i) {
+  var name = askFileName(files[i].name);
+  if (!name || name === files[i].name) return;
+  files[i].name = name;
+  saveFiles();
+  renderTabs();
+  scheduleRender();
+}
+
+function deleteFile(i) {
+  if (!confirm("Delete " + files[i].name + "?")) return;
+  files.splice(i, 1);
+  saveFiles();
+  selectFile(active === i ? 0 : (active > i ? active - 1 : active));
+  scheduleRender();
+}
+
+function renderTabs() {
+  tabs.innerHTML = "";
+  files.forEach(function(f, i) {
+    var tab = document.createElement("button");
+    tab.textContent = f.name;
+    if (i === active) tab.className = "active";
+    tab.addEventListener("click", function() { selectFile(i); });
+    if (i > 0) {
+      tab.title = "Double-click to rename";
+      tab.addEventListener("dblclick", function() { renameFile(i); });
+      var close = document.createElement("span");
+      close.className = "close";
+      close.textContent = "\u00d7";
+      close.title = "Delete " + f.name;
+      close.addEventListener("click", function(e) { e.stopPropagation(); deleteFile(i); });
+      tab.appendChild(close);
+    }
+    tabs.appendChild(tab);
+  });
+  var add = document.createElement("button");
+  add.textContent = "+";
+  add.title = "Add a file to import";
+  add.addEventListener("click", addFile);
+  tabs.appendChild(add);
+}
+
 function clearConsole() {
   consoleBody.innerHTML = "";
   badge.textContent = "";
@@ -444,7 +577,7 @@ function handleRenderResult(data) {
   clearConsole();
 
   if (data.error) {
-    appendMsg("msg-error", "Parse error: " + data.error);
+    appendMsg("msg-error", "Error: " + data.error);
     updateBadge(1, 0);
     return;
   }
@@ -458,6 +591,7 @@ function handleRenderResult(data) {
     for (var i = 0; i < lint.length; i++) {
       var issue = lint[i];
       var prefix = issue.line > 0 ? issue.line + ":" + issue.column + ": " : "";
+      if (files.length > 1 && issue.file) prefix = issue.file + ":" + prefix;
       if (issue.severity === "error") {
         appendMsg("msg-error", prefix + issue.message + " [" + issue.rule + "]");
         errors++;
@@ -483,13 +617,15 @@ function setPreview(html) {
 
 function render() {
   if (!backend) return;
-  var src = cm.getValue();
+  var src = files[0].doc.getValue();
   if (!src.trim()) {
     setPreview("");
     clearConsole();
     return;
   }
-  backend.render(src).then(handleRenderResult);
+  var imported = {};
+  for (var i = 1; i < files.length; i++) imported[files[i].name] = files[i].doc.getValue();
+  backend.render(src, imported).then(handleRenderResult);
 }
 
 function scheduleRender() {
@@ -506,14 +642,14 @@ function formatSource() {
       updateBadge(1, 0);
     } else {
       cm.setValue(data.yaml);
-      localStorage.setItem("emlang-repl-src", data.yaml);
+      saveFiles();
       render();
     }
   });
 }
 
 cm.on("change", function() {
-  localStorage.setItem("emlang-repl-src", cm.getValue());
+  saveFiles();
   scheduleRender();
 });
 
@@ -685,13 +821,18 @@ appendMsg("msg-info", "Loading WASM...");
 window.onEmlangReady = function() {
   document.querySelector("header .version").textContent = emlangVersion();
   backend = {
-    render: function(src) { return Promise.resolve(emlangRender(src)); },
+    render: function(src, imported) { return Promise.resolve(emlangRender(src, null, imported, MAIN)); },
     format: function(src) { return Promise.resolve(emlangFormat(src)); }
   };
   clearConsole();
   var params = new URLSearchParams(window.location.search);
   var s = params.get("s");
-  cm.setValue(s ? s : (localStorage.getItem("emlang-repl-src") || "slices:\n"));
+  loadFiles();
+  if (s) {
+    files[0].doc.setValue(s);
+    saveFiles();
+  }
+  selectFile(0);
   render();
 };
 
