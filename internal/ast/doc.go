@@ -3,7 +3,8 @@
 //
 // A file may hold several YAML documents separated by ---. Document keeps
 // one SubDoc per YAML document, in source order, and also merges the
-// slices of all of them in Slices. Slices, tests, elements and props keep
+// slices of all of them in Slices. A SubDoc also keeps the paths listed
+// under its imports key, each with its position. Slices, tests, elements and props keep
 // their source order, through the *Order fields and ordered slices, because
 // the diagram and the formatter show them as written.
 //

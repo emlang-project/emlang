@@ -95,6 +95,13 @@ func parseDocument(root *yaml.Node, lead string, doc *ast.Document, subDoc *ast.
 		valueNode := docNode.Content[i+1]
 
 		switch keyNode.Value {
+		case "imports":
+			imports, err := parseImports(valueNode)
+			if err != nil {
+				return err
+			}
+			subDoc.Imports = imports
+
 		case "slices":
 			slices, sliceOrder, err := parseSlices(valueNode)
 			if err != nil {
@@ -114,6 +121,59 @@ func parseDocument(root *yaml.Node, lead string, doc *ast.Document, subDoc *ast.
 	}
 
 	return nil
+}
+
+// parseImports parses the imports key: a list of strings, or null
+// (import.md, section 5.1). Each string is a path checked by checkImportPath.
+func parseImports(node *yaml.Node) ([]*ast.Import, error) {
+	if isNullNode(node) {
+		return nil, nil
+	}
+	if node.Kind != yaml.SequenceNode {
+		return nil, fmt.Errorf("imports must be a list at line %d", node.Line)
+	}
+
+	imports := make([]*ast.Import, 0, len(node.Content))
+	for _, item := range node.Content {
+		if item.Kind != yaml.ScalarNode || item.Tag != "!!str" {
+			return nil, fmt.Errorf("import must be a string at line %d", item.Line)
+		}
+		if err := checkImportPath(item.Value); err != nil {
+			return nil, fmt.Errorf("import %q at line %d: %w", item.Value, item.Line, err)
+		}
+		imports = append(imports, &ast.Import{
+			Path:   item.Value,
+			Line:   item.Line,
+			Column: item.Column,
+		})
+	}
+	return imports, nil
+}
+
+// checkImportPath rejects the paths that import.md, section 5.3, forbids:
+// absolute paths and URLs. The separator is always '/', so a backslash is
+// rejected too: the same path would point to another file on Windows.
+func checkImportPath(p string) error {
+	switch {
+	case p == "":
+		return fmt.Errorf("path is empty")
+	case strings.Contains(p, "://"):
+		return fmt.Errorf("path must not be a URL")
+	case strings.HasPrefix(p, "/") || isDrivePath(p):
+		return fmt.Errorf("path must be relative")
+	case strings.Contains(p, `\`):
+		return fmt.Errorf("path must use / as separator")
+	}
+	return nil
+}
+
+// isDrivePath reports whether p starts with a Windows drive, such as C:.
+func isDrivePath(p string) bool {
+	if len(p) < 2 || p[1] != ':' {
+		return false
+	}
+	c := p[0]
+	return ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z')
 }
 
 // parseSlices parses the slices section.

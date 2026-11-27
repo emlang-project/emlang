@@ -2,9 +2,17 @@ package ast
 
 // SubDoc represents a single YAML document (separated by ---).
 type SubDoc struct {
+	Imports    []*Import         // paths listed under imports, in source order
 	Slices     map[string]*Slice // slices in this sub-document
 	SliceOrder []string          // insertion order of slice names
 	Comment    string            // comment above the document, without '#'
+}
+
+// Import is one path listed under the imports key of a document.
+type Import struct {
+	Path   string // path as written, relative to the file that holds it
+	Line   int    // source line (1-based)
+	Column int    // source column (1-based)
 }
 
 // Document is the root node of an Emlang YAML document.

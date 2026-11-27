@@ -1071,3 +1071,88 @@ slices:
 		}
 	}
 }
+
+func TestParseImports(t *testing.T) {
+	input := `
+imports:
+  - chapters/registration.yaml
+  - ../shared/errors.yaml
+slices:
+  Start:
+    - c: Start
+---
+slices:
+  Other:
+    - c: Other
+`
+	doc, err := Parse(strings.NewReader(input))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(doc.SubDocs) != 2 {
+		t.Fatalf("expected 2 documents, got %d", len(doc.SubDocs))
+	}
+	imports := doc.SubDocs[0].Imports
+	if len(imports) != 2 {
+		t.Fatalf("expected 2 imports, got %d", len(imports))
+	}
+	if imports[0].Path != "chapters/registration.yaml" || imports[0].Line != 3 || imports[0].Column != 5 {
+		t.Errorf("unexpected first import: %+v", *imports[0])
+	}
+	if imports[1].Path != "../shared/errors.yaml" {
+		t.Errorf("unexpected second import: %q", imports[1].Path)
+	}
+	if len(doc.SubDocs[1].Imports) != 0 {
+		t.Errorf("second document must not see the imports of the first")
+	}
+}
+
+func TestParseImportsWithoutSlices(t *testing.T) {
+	doc, err := Parse(strings.NewReader("imports:\n  - a.yaml\n"))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(doc.SubDocs[0].Imports) != 1 {
+		t.Fatalf("expected 1 import")
+	}
+}
+
+func TestParseImportsNull(t *testing.T) {
+	doc, err := Parse(strings.NewReader("imports:\nslices:\n  A:\n    - c: A\n"))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(doc.SubDocs[0].Imports) != 0 {
+		t.Fatalf("expected no import")
+	}
+}
+
+func TestParseImportsErrors(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{"string", "imports: a.yaml\n", "imports must be a list"},
+		{"mapping", "imports:\n  path: a.yaml\n", "imports must be a list"},
+		{"object item", "imports:\n  - path: a.yaml\n", "import must be a string"},
+		{"number item", "imports:\n  - 42\n", "import must be a string"},
+		{"null item", "imports:\n  - ~\n", "import must be a string"},
+		{"empty", "imports:\n  - ''\n", "path is empty"},
+		{"absolute", "imports:\n  - /home/me/a.yaml\n", "path must be relative"},
+		{"drive", "imports:\n  - C:/a.yaml\n", "path must be relative"},
+		{"url", "imports:\n  - https://example.com/a.yaml\n", "path must not be a URL"},
+		{"backslash", "imports:\n  - shared\\\\a.yaml\n", "path must use / as separator"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := Parse(strings.NewReader(tt.input))
+			if err == nil {
+				t.Fatalf("expected error containing %q", tt.want)
+			}
+			if !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("expected error containing %q, got %v", tt.want, err)
+			}
+		})
+	}
+}

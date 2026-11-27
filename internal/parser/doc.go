@@ -15,4 +15,9 @@
 // The parser enforces the structure of the specification: known keys
 // only, one type key per element, the element types allowed in each test
 // section, and non-empty names. It returns the first error it finds.
+//
+// The imports key of a document is read into SubDoc.Imports, with the
+// form of each path checked (import.md, sections 5.1 and 5.3). Parse reads
+// a single source and never opens the files it lists: the loader package
+// resolves them.
 package parser
