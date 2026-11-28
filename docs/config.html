@@ -50,7 +50,7 @@
             <p>Configuration for the linter. Use the <code>ignore</code> list to disable specific rules.</p>
 
             <h3>lint.ignore</h3>
-            <p><strong>Type:</strong> <code>array of strings</code> — list of rule names to ignore.</p>
+            <p><strong>Type:</strong> <code>array of strings</code>. The rule names to ignore.</p>
             <pre><code><span class="hljs-attr">lint:</span>
   <span class="hljs-attr">ignore:</span>
     - <span class="hljs-string">slice-missing-event</span>
@@ -107,10 +107,10 @@
             <p>Configuration for the formatter.</p>
 
             <h3>fmt.keys</h3>
-            <p><strong>Type:</strong> <code>string</code> — key style for formatted output. Options: <code>"long"</code> or <code>"short"</code>. Default: <code>"long"</code>.</p>
+            <p><strong>Type:</strong> <code>string</code>. The key style of the formatted output. Options: <code>"long"</code> or <code>"short"</code>. Default: <code>"long"</code>.</p>
             <ul class="plain" style="list-style: none; padding-left: 0; margin-bottom: 1rem;">
-                <li><code>long</code> — full type names: <code>trigger</code>, <code>command</code>, <code>event</code>, <code>exception</code>, <code>view</code></li>
-                <li><code>short</code> — abbreviated keys: <code>t</code>, <code>c</code>, <code>e</code>, <code>x</code>, <code>v</code></li>
+                <li><code>long</code>: full type names, <code>trigger</code>, <code>command</code>, <code>event</code>, <code>exception</code>, <code>view</code></li>
+                <li><code>short</code>: abbreviated keys, <code>t</code>, <code>c</code>, <code>e</code>, <code>x</code>, <code>v</code></li>
             </ul>
             <pre><code><span class="hljs-attr">fmt:</span>
   <span class="hljs-attr">keys:</span> <span class="hljs-string">long</span></code></pre>
@@ -124,10 +124,10 @@
             <p>Settings for the live-reload server started with <code>emlang diagram --serve</code>.</p>
 
             <h3>diagram.serve.address</h3>
-            <p><strong>Type:</strong> <code>string</code> — listen address. Default: <code>"127.0.0.1"</code>.</p>
+            <p><strong>Type:</strong> <code>string</code>. The listen address. Default: <code>"127.0.0.1"</code>.</p>
 
             <h3>diagram.serve.port</h3>
-            <p><strong>Type:</strong> <code>int</code> — listen port. Default: <code>8274</code>.</p>
+            <p><strong>Type:</strong> <code>int</code>. The listen port. Default: <code>8274</code>.</p>
             <pre><code><span class="hljs-attr">diagram:</span>
   <span class="hljs-attr">serve:</span>
     <span class="hljs-attr">address:</span> <span class="hljs-string">127.0.0.1</span>
@@ -147,7 +147,7 @@
 
             <h3>diagram.css</h3>
             <p>Use the <code>css</code> map to override default CSS custom properties.</p>
-            <p><strong>Type:</strong> <code>map of string to string</code> — CSS variable name to value.</p>
+            <p><strong>Type:</strong> <code>map of string to string</code>. Each CSS variable name maps to its value.</p>
             <pre><code><span class="hljs-attr">diagram:</span>
   <span class="hljs-attr">css:</span>
     <span class="hljs-attr">--command-bg-color:</span> <span class="hljs-string">"#dbe4ff"</span>
