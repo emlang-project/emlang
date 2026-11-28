@@ -342,14 +342,12 @@ imports:
 
 ### Paths
 
-- A path MUST be relative to the directory of the file that contains the `imports` key
+- A path is relative to the directory of the file that contains the `imports` key. It MUST NOT start with `/`
 - A path MUST NOT be empty
-- A path MUST NOT start with `/`
 - The separator is `/` on every operating system. A path MUST NOT contain `\`
 - A path MUST NOT contain `:`
-- A path MAY contain `..`
-- A path names the file exactly, extension included. Tools MUST NOT add an extension. The extension is free
-- A path SHOULD match the case of the file name. Whether a tool ignores case is left to the tool
+- Tools MUST NOT add an extension to a path
+- A path SHOULD match the case of the file name
 - A path that names no file is an error
 
 ```yaml
