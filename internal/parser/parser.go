@@ -85,7 +85,7 @@ func parseDocument(root *yaml.Node, lead string, doc *ast.Document, subDoc *ast.
 		return nil
 	}
 
-	// A document holds slices or imports (spec.md, Overview). An empty
+	// A document holds slices or imports (the spec, Overview). An empty
 	// document is a null scalar, not a mapping, and {} is a mapping
 	// without keys: both are rejected. yaml.v3 puts an empty document on
 	// the line after its ---, so the error gives the line of the ---.
@@ -148,7 +148,7 @@ func errNoRootKey(line int) error {
 }
 
 // parseImports parses the imports key: a list of strings, or null
-// (spec.md, The imports Key). Each string is a path checked by checkImportPath.
+// (the spec, The imports Key). Each string is a path checked by checkImportPath.
 func parseImports(node *yaml.Node) ([]*ast.Import, error) {
 	if isNullNode(node) {
 		return nil, nil
@@ -174,7 +174,7 @@ func parseImports(node *yaml.Node) ([]*ast.Import, error) {
 	return imports, nil
 }
 
-// checkImportPath rejects the paths that spec.md (Paths) forbids.
+// checkImportPath rejects the paths that the spec (Paths) forbids.
 // A path is relative, so it does not start with '/'. The separator is
 // always '/', so a backslash is rejected: Windows reads it as a separator,
 // and the same path would name another file there. A ':' is rejected

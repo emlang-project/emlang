@@ -1,16 +1,20 @@
 # Emlang specification
 
-The toolchain implements the Emlang specification, kept in `spec/`, one
-directory per version: `spec/<major>.<minor>/spec.md` and
-`spec/<major>.<minor>/schema.json`. The highest version is the current
-one; the CLI implements it and `specVersion` in `cmd/emlang/main.go`
-names it.
+The toolchain implements the Emlang specification. Each version is a
+page of the website, `docs/spec-<major>.<minor>.html`, with its JSON
+Schema next to it, `docs/schema-<major>.<minor>.json`. The page is the
+specification itself, not a summary of another file. The highest
+version is the current one; the CLI implements it and `specVersion` in
+`cmd/emlang/main.go` names it. `docs/spec.html` redirects to the current
+version: update it when a new version is published.
 
 - A spec version has two numbers, `<major>.<minor>`, and no patch
   number. A minor version keeps every model of the previous version
   valid. A major version may make some of them invalid.
-- A new version starts as an exact copy of the previous directory, in a
-  commit of its own, so the next commit shows what the version changes.
+- A new version starts as an exact copy of the previous page and schema,
+  in a commit of its own, so the next commit shows what the version
+  changes. The copy updates only the version number and the links
+  between versions.
 - A correction that changes no valid model is edited in place, without
   a new version.
 - A spec version lands in the same branch as its implementation in the
@@ -18,8 +22,9 @@ names it.
 
 ## Writing spec rules
 
-These rules apply to `spec/<version>/spec.md`.
+These rules apply to the `docs/spec-<version>.html` pages.
 
+- Rules use the RFC 2119 key words, unlike the rest of the site.
 - Each rule is written once. A section that needs a rule from another
   section links to it.
 - A rule does not follow from other rules. If it does, remove it.
@@ -75,9 +80,9 @@ Reference, and Try Emlang, in that order.
 
 - `index.html`: the home page. What Emlang is, examples, getting
   started (install, first diagram), use cases.
-- `spec.html`: a readable summary of the current specification. It
-  follows `spec/<version>/spec.md` and links to it; when the spec
-  changes, this page changes too.
+- `spec-<version>.html`: the specification, one page per version (see
+  "Emlang specification" above). `spec.html` redirects to the current
+  one, and the navigation bar links to `spec.html`.
 - `cli.html`: the CLI reference. Installation, then one section per
   command with its usage, arguments, flags, and examples.
 - `config.html`: the only reference for `.emlang.yaml`, one section per
@@ -99,7 +104,8 @@ the WebAssembly API, previewing the site, and releasing are in
 
 - A page or section opens with one or two sentences on what it covers.
 - Rules and behaviors as a bulleted list, one per bullet.
-- Write rules as ordinary sentences. No RFC 2119 key words on the site.
+- Write rules as ordinary sentences. No RFC 2119 key words on the site,
+  except in the specification pages.
 - No "Why" paragraphs: the doc says what to do and what the toolchain
   does. A reader who wants the reason reads the code and its comments.
 - Reuse the markup the pages already use: `code-wrapper` with a
@@ -121,7 +127,8 @@ changes.
   it works, and the reason for each design choice that a rewrite might
   undo. `go doc ./...` gives the role of every package.
 - A rule the specification imposes goes in the comment of the code that
-  enforces it, with a reference to the section of `spec.md`.
+  enforces it, with a reference to the section of the spec, e.g.
+  "(the spec, Paths)".
 - Design options that were set aside don't go in comments: they live in
   commit messages and PR descriptions.
 
@@ -133,8 +140,6 @@ on each `v*` tag, or by hand (`gh workflow run docs.yml`).
 
 - The workflow adds `emlang.wasm` and `wasm_exec.js`, built from the same
   Go version. Never commit either one under `docs/`.
-- The workflow also publishes the schema of each spec version at
-  `spec/<version>/schema.json` on the site.
 - The `emlang-project.github.io` repository only holds the published
   site: each publication replaces its content. Never edit it.
 - Preview the site locally as described in `CONTRIBUTING.md`.

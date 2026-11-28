@@ -1,7 +1,7 @@
 // Package loader reads an Emlang document and the files it imports, and
 // assembles them into a single ast.Document.
 //
-// It follows the processing order of spec.md (Processing). The main
+// It follows the processing order of the spec (Processing). The main
 // document is parsed, then each path under imports is resolved against
 // the directory of the file that lists it, read, and parsed on its own.
 // The loader then resolves that file's own imports the same way. The
@@ -9,7 +9,7 @@
 // imports them, so the linter and the diagram see one document, as if it
 // had been written in a single file.
 //
-// Each YAML document of the main file has its own import set (spec.md,
+// Each YAML document of the main file has its own import set (the spec,
 // Imported Files). The import set is walked depth first: the local slices
 // of a file come first, then, for each path in order, the slices of that
 // file followed by those of its own imports (Timeline Order). A file

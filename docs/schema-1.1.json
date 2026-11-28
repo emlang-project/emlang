@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://emlang-project.github.io/spec/1.1/schema.json",
+  "$id": "https://emlang-project.github.io/schema-1.1.json",
   "title": "Emlang",
   "description": "Schema for Emlang - Event Modeling DSL",
   "type": "object",
