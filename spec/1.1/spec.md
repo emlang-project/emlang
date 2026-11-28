@@ -343,7 +343,7 @@ imports:
 - A path MUST NOT contain `:`. This excludes drives such as `C:` and URLs
 - A path MAY contain `..` at any position
 - A path names the file exactly, extension included. Tools MUST NOT add an extension. The extension is free
-- Tools decide how a path names a file, for example for case
+- A path SHOULD match the case of the file name. Whether a tool ignores case is left to the tool
 - A path that names no file is an error
 
 ```yaml
