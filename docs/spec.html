@@ -132,15 +132,21 @@
 
             <h3 id="swimlanes">Swimlanes</h3>
             <p>Swimlanes are optional. A swimlane is specified as a prefix separated by <code>/</code> before the element name.</p>
+            <ul class="rules">
+                <li>The swimlane is the text before the first <code>/</code>. The rest is the element name, which may contain <code>/</code></li>
+                <li>Spaces around the swimlane and around the element name are ignored. An empty swimlane, as in <code>/RegisterUser</code>, means no swimlane</li>
+            </ul>
             <div class="code-wrapper">
                 <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                 <pre><code>- <span class="hljs-attr">t:</span> <span class="hljs-string">Customer/RegistrationForm</span>   <span class="hljs-comment"># Swimlane: Customer</span>
 - <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserRegistered</span>         <span class="hljs-comment"># Swimlane: User</span>
-- <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>                <span class="hljs-comment"># No swimlane</span></code></pre>
+- <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>                <span class="hljs-comment"># No swimlane</span>
+- <span class="hljs-attr">e:</span> <span class="hljs-string">Order/Line/Added</span>            <span class="hljs-comment"># Swimlane: Order, name: Line/Added</span>
+- <span class="hljs-attr">c:</span> <span class="hljs-string">User / Register</span>             <span class="hljs-comment"># Swimlane: User, name: Register</span></code></pre>
             </div>
 
             <h3 id="properties">Properties</h3>
-            <p>Properties are optional and defined under a <code>props</code> key. The structure of <code>props</code> is free-form — consuming tools decide how to interpret them.</p>
+            <p>Properties are optional and defined under a <code>props</code> key. The structure of <code>props</code> is free-form. Consuming tools decide how to interpret them.</p>
             <div class="code-wrapper">
                 <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                 <pre><code>- <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>

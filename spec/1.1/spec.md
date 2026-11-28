@@ -71,11 +71,15 @@ Emlang defines 5 element types, each with multiple prefix forms:
 
 - Swimlanes are OPTIONAL
 - A swimlane MUST be specified as a prefix separated by `/` before the element name
+- The swimlane is the text before the first `/`. The rest is the element name, which MAY contain `/`
+- Spaces around the swimlane and around the element name are ignored. An empty swimlane, as in `/RegisterUser`, means no swimlane
 
 ```yaml
 - t: Customer/RegistrationForm   # Swimlane: Customer
 - e: User/UserRegistered         # Swimlane: User
 - c: RegisterUser                # No swimlane
+- e: Order/Line/Added            # Swimlane: Order, name: Line/Added
+- c: User / Register             # Swimlane: User, name: Register
 ```
 
 ### Properties
