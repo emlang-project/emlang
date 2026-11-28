@@ -342,10 +342,9 @@ imports:
 
 ### Paths
 
-- A path is relative to the directory of the file that contains the `imports` key. It MUST NOT start with `/`
-- A path MUST NOT be empty
-- The separator is `/` on every operating system. A path MUST NOT contain `\`
-- A path MUST NOT contain `:`
+- A path is relative to the directory of the file that contains the `imports` key
+- The separator is `/`
+- A path MUST NOT be empty, start with `/`, or contain `\` or `:`
 - Tools MUST NOT add an extension to a path
 - A path SHOULD match the case of the file name
 - A path that names no file is an error
@@ -356,10 +355,10 @@ imports:
   - ../shared/errors.yaml                # ✅ relative to models/ui/
   - ../../common/errors.yaml             # ✅
   - ../shared/errors                     # ❌ no such file: the extension is missing
-  - /home/me/shared/errors.yaml          # ❌ absolute path
+  - /home/me/shared/errors.yaml          # ❌ starts with /
   - C:/shared/errors.yaml                # ❌ contains :
   - https://example.com/errors.yaml      # ❌ contains :
-  - ..\shared\errors.yaml                # ❌ \ separator
+  - ..\shared\errors.yaml                # ❌ contains \
   - ""                                   # ❌ empty path
 ```
 
