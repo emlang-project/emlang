@@ -494,7 +494,7 @@ function askFileName(current) {
 }
 
 function addFile() {
-  var name = askFileName("chapters/chapter.yaml");
+  var name = askFileName("parts/part.yaml");
   if (!name) return;
   files.push({ name: name, doc: CodeMirror.Doc("slices:\n", "emlang") });
   saveFiles();

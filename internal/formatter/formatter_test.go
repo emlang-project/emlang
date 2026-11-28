@@ -590,12 +590,12 @@ slices:
   A:
     - command: A
 imports:
-  - chapters/registration.yaml
+  - parts/registration.yaml
   - ./shared/errors.yaml
 `
 	want := `# Registration model
 imports:
-  - chapters/registration.yaml
+  - parts/registration.yaml
   - ./shared/errors.yaml
 slices:
   A:

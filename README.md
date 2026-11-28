@@ -11,7 +11,7 @@ The toolchain for [Emlang](https://emlang-project.github.io/), a YAML-based lang
 - Diagram: generates an HTML diagram, with a live-reload server while editing.
 - Lint: checks a model against the specification and common Event Modeling mistakes.
 - Format: rewrites a model in a canonical form, keeping its comments.
-- Imports: splits a large model into chapter files, assembled into one model.
+- Imports: splits a large model into several files, assembled into one model.
 - WebAssembly: the same parser, linter, formatter and diagram run in the browser.
 - One static binary for Linux, macOS and Windows.
 

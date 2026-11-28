@@ -51,7 +51,7 @@ func TestLoadFile(t *testing.T) {
 
 func TestLoadFileOnlyRegularFiles(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, "chapters"), 0755); err != nil {
+	if err := os.Mkdir(filepath.Join(dir, "parts"), 0755); err != nil {
 		t.Fatal(err)
 	}
 	big := filepath.Join(dir, "big.yaml")
@@ -69,7 +69,7 @@ func TestLoadFileOnlyRegularFiles(t *testing.T) {
 		path string
 		want string
 	}{
-		{"chapters", "model.yaml:2:5: cannot read chapters: not a regular file"},
+		{"parts", "model.yaml:2:5: cannot read parts: not a regular file"},
 		{"big.yaml", "model.yaml:2:5: cannot read big.yaml: file is larger than 10 MB"},
 	}
 	for _, tt := range tests {

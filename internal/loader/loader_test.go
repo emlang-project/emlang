@@ -22,8 +22,8 @@ func mapLoader(files map[string]string) *Loader {
 // example is the import set of spec.md (Imports).
 var example = map[string]string{
 	"model.yaml": `imports:
-  - chapters/registration.yaml
-  - chapters/reporting.yaml
+  - parts/registration.yaml
+  - parts/reporting.yaml
 
 slices:
   Start registration:
@@ -31,7 +31,7 @@ slices:
     - c: StartRegistration
     - e: Visitor/RegistrationStarted
 `,
-	"chapters/registration.yaml": `imports:
+	"parts/registration.yaml": `imports:
   - ../shared/errors.yaml
 
 slices:
@@ -49,7 +49,7 @@ slices:
     - e: UI/SubmissionRejected
     - v: FormErrors
 `,
-	"chapters/reporting.yaml": `slices:
+	"parts/reporting.yaml": `slices:
   Registered users:
     - e: User/EmailConfirmed
     - v: RegisteredUsers
@@ -76,7 +76,7 @@ func TestLoadOrder(t *testing.T) {
 	for _, f := range doc.Imported {
 		imported = append(imported, f.Path)
 	}
-	wantFiles := []string{"chapters/registration.yaml", "shared/errors.yaml", "chapters/reporting.yaml"}
+	wantFiles := []string{"parts/registration.yaml", "shared/errors.yaml", "parts/reporting.yaml"}
 	if !reflect.DeepEqual(imported, wantFiles) {
 		t.Errorf("imported files:\n got %q\nwant %q", imported, wantFiles)
 	}

@@ -318,13 +318,13 @@
 
         <section id="imports">
             <h2>Imports</h2>
-            <p>A document can import other files. Each imported file adds its slices to the timeline of the document that imports it. Imports split a large model into files, for example one per chapter.</p>
+            <p>A document can import other files. Each imported file adds its slices to the timeline of the document that imports it. Imports split a large model into several files, for example one file per part of the system.</p>
             <div class="code-wrapper">
                 <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                 <pre><code><span class="hljs-comment"># model.yaml</span>
 <span class="hljs-attr">imports:</span>
-  - <span class="hljs-string">chapters/registration.yaml</span>
-  - <span class="hljs-string">chapters/reporting.yaml</span>
+  - <span class="hljs-string">parts/registration.yaml</span>
+  - <span class="hljs-string">parts/reporting.yaml</span>
 
 <span class="hljs-attr">slices:</span>
   <span class="hljs-attr">Start registration:</span>
@@ -334,9 +334,9 @@
             </div>
             <div class="code-wrapper">
                 <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-                <pre><code><span class="hljs-comment"># chapters/registration.yaml</span>
+                <pre><code><span class="hljs-comment"># parts/registration.yaml</span>
 <span class="hljs-attr">imports:</span>
-  - <span class="hljs-string">../shared/errors.yaml</span>    <span class="hljs-comment"># relative to chapters/</span>
+  - <span class="hljs-string">../shared/errors.yaml</span>    <span class="hljs-comment"># relative to parts/</span>
 
 <span class="hljs-attr">slices:</span>
   <span class="hljs-attr">Submit registration:</span>
@@ -344,7 +344,7 @@
     - <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
     - <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserRegistered</span></code></pre>
             </div>
-            <p>The timeline is <code>Start registration</code>, <code>Submit registration</code>, the slices of <code>shared/errors.yaml</code>, then those of <code>chapters/reporting.yaml</code>.</p>
+            <p>The timeline is <code>Start registration</code>, <code>Submit registration</code>, the slices of <code>shared/errors.yaml</code>, then those of <code>parts/reporting.yaml</code>.</p>
 
             <h3 id="import-paths">Paths</h3>
             <ul class="rules">

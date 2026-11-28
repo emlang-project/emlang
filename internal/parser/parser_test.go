@@ -1075,7 +1075,7 @@ slices:
 func TestParseImports(t *testing.T) {
 	input := `
 imports:
-  - chapters/registration.yaml
+  - parts/registration.yaml
   - ../shared/errors.yaml
 slices:
   Start:
@@ -1096,7 +1096,7 @@ slices:
 	if len(imports) != 2 {
 		t.Fatalf("expected 2 imports, got %d", len(imports))
 	}
-	if imports[0].Path != "chapters/registration.yaml" || imports[0].Line != 3 || imports[0].Column != 5 {
+	if imports[0].Path != "parts/registration.yaml" || imports[0].Line != 3 || imports[0].Column != 5 {
 		t.Errorf("unexpected first import: %+v", *imports[0])
 	}
 	if imports[1].Path != "../shared/errors.yaml" {

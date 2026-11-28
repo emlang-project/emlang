@@ -541,8 +541,8 @@ cat model.yaml | emlang diagram -o diagram.html -</code></pre>
                 <li><code>fmt</code> formats each file on its own, without reading its imports.</li>
                 <li><code>diagram --serve</code> regenerates the diagram when an imported file changes.</li>
             </ul>
-            <pre><code>Import error in model.yaml:3:5: file chapters/reporting.yaml not found
-Parse error in shared/errors.yaml: slice "Show errors": unknown key "q" at line 3 (import chain: model.yaml:2 -> chapters/registration.yaml:2)</code></pre>
+            <pre><code>Import error in model.yaml:3:5: file parts/reporting.yaml not found
+Parse error in shared/errors.yaml: slice "Show errors": unknown key "q" at line 3 (import chain: model.yaml:2 -> parts/registration.yaml:2)</code></pre>
         </section>
 
         <section id="stdin">

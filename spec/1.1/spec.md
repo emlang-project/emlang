@@ -270,7 +270,7 @@ slices:
 
 ## Imports
 
-A document MAY import other files. Each imported file adds its slices to the timeline of the document that imports it. Imports split a large model into files, for example one file per chapter.
+A document MAY import other files. Each imported file adds its slices to the timeline of the document that imports it. Imports split a large model into several files, for example one file per part of the system.
 
 | Term           | Definition                                                                                   |
 |----------------|----------------------------------------------------------------------------------------------|
@@ -280,8 +280,8 @@ A document MAY import other files. Each imported file adds its slices to the tim
 ```yaml
 # model.yaml
 imports:
-  - chapters/registration.yaml
-  - chapters/reporting.yaml
+  - parts/registration.yaml
+  - parts/reporting.yaml
 
 slices:
   Start registration:
@@ -291,9 +291,9 @@ slices:
 ```
 
 ```yaml
-# chapters/registration.yaml
+# parts/registration.yaml
 imports:
-  - ../shared/errors.yaml    # relative to chapters/
+  - ../shared/errors.yaml    # relative to parts/
 
 slices:
   Submit registration:
@@ -315,7 +315,7 @@ slices:
 ```
 
 ```yaml
-# chapters/reporting.yaml
+# parts/reporting.yaml
 slices:
   Registered users:
     - e: User/EmailConfirmed
@@ -388,7 +388,7 @@ imports:
 ```yaml
 # model.yaml
 imports:
-  - chapters/registration.yaml   # its slices join this document only
+  - parts/registration.yaml      # its slices join this document only
 
 slices:
   Start registration:
