@@ -16,6 +16,18 @@ names it.
 - A spec version lands in the same branch as its implementation in the
   CLI.
 
+## Writing spec rules
+
+These rules apply to `spec/<version>/spec.md`.
+
+- Each rule is written once. A section that needs a rule from another
+  section links to it.
+- A rule does not follow from other rules. If it does, remove it.
+- One bullet holds one rule, on one subject.
+- Examples show rules. They add no rule of their own.
+- When a rule is removed or merged, check that the remaining rules
+  still say everything it said.
+
 # Documentation writing guidelines
 
 These rules apply to all documentation in this repo: `README.md`,
