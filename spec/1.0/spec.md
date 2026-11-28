@@ -1,4 +1,4 @@
-# Emlang Specification v1.0.0
+# Emlang Specification 1.0
 
 Emlang is a YAML-based DSL for describing systems with Event Modeling patterns.
 

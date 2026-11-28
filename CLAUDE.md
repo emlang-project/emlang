@@ -1,14 +1,18 @@
 # Emlang specification
 
 The toolchain implements the Emlang specification, kept in `spec/`, one
-directory per minor version: `spec/<major>.<minor>/spec.md` and
+directory per version: `spec/<major>.<minor>/spec.md` and
 `spec/<major>.<minor>/schema.json`. The highest version is the current
 one; the CLI implements it and `specVersion` in `cmd/emlang/main.go`
 names it.
 
+- A spec version has two numbers, `<major>.<minor>`, and no patch
+  number. A minor version keeps every model of the previous version
+  valid. A major version may make some of them invalid.
 - A new version starts as an exact copy of the previous directory, in a
   commit of its own, so the next commit shows what the version changes.
-- A patch release of the spec is edited in place.
+- A correction that changes no valid model is edited in place, without
+  a new version.
 - A spec version lands in the same branch as its implementation in the
   CLI.
 

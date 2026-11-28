@@ -1,6 +1,6 @@
 <img src="docs/logo.svg" alt="Emlang" width="160">
 
-The toolchain for [Emlang](https://emlang-project.github.io/), a YAML-based language for [Event Modeling](https://eventmodeling.org/). It implements the [Emlang Specification v1.1.0](spec/1.1/spec.md).
+The toolchain for [Emlang](https://emlang-project.github.io/), a YAML-based language for [Event Modeling](https://eventmodeling.org/). It implements the [Emlang Specification 1.1](spec/1.1/spec.md).
 
 [![release](https://img.shields.io/github/v/release/emlang-project/emlang)](https://github.com/emlang-project/emlang/releases/latest)
 [![ci](https://github.com/emlang-project/emlang/actions/workflows/ci.yml/badge.svg)](https://github.com/emlang-project/emlang/actions/workflows/ci.yml)
