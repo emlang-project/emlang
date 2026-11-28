@@ -1174,3 +1174,37 @@ slices:
 		t.Errorf("document comment: got %q", got)
 	}
 }
+
+func TestParseError_NoRootKey(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{"empty mapping", "{}\n", "document at line 1 must be a mapping with a slices or imports key"},
+		{"empty document", "slices:\n---\n", "document at line 2 must be a mapping with a slices or imports key"},
+		{"null document", "---\n", "document at line 1 must be a mapping with a slices or imports key"},
+		{"list", "- a\n", "document at line 1 must be a mapping with a slices or imports key"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := Parse(strings.NewReader(tt.input))
+			if err == nil {
+				t.Fatalf("expected error containing %q", tt.want)
+			}
+			if !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("expected error containing %q, got %v", tt.want, err)
+			}
+		})
+	}
+}
+
+func TestParseCommentsOnlyFile(t *testing.T) {
+	doc, err := Parse(strings.NewReader("# nothing yet\n"))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(doc.SubDocs) != 0 {
+		t.Errorf("expected no document, got %d", len(doc.SubDocs))
+	}
+}

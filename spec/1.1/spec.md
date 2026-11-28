@@ -236,6 +236,8 @@ tests:
 - A file MAY contain one or more YAML documents
 - Documents MUST be separated by `---`
 - Each document MUST independently conform to this specification
+- Two documents of the same file MAY define the same slice name
+- A file with no YAML document is valid and holds no slices
 
 ```yaml
 ---
@@ -268,7 +270,7 @@ A document MAY import other files. Each imported file adds its slices to the tim
 
 | Term           | Definition                                                                                   |
 |----------------|----------------------------------------------------------------------------------------------|
-| Main document  | The document given to the tool. The import set starts from it.                               |
+| Main document  | A YAML document of the file given to the tool. Each main document has its own import set.   |
 | Import set     | The main document and every file it imports, directly or not. It is validated as a whole.    |
 
 ```yaml
@@ -336,7 +338,7 @@ imports:
 
 ### Paths
 
-- A path MUST be relative to the file that contains the `imports` key
+- A path MUST be relative to the directory of the file that contains the `imports` key
 - A path MUST NOT be empty
 - A path MUST NOT start with `/`
 - The separator is `/` on every operating system. A path MUST NOT contain `\`
@@ -365,7 +367,7 @@ imports:
 - An imported file MUST NOT contain more than one YAML document
 - An empty imported file adds nothing, like a document without slices
 - An imported file MUST conform to this specification on its own, as a main document
-- An imported file MAY contain an `imports` key. Its paths are relative to that file
+- An imported file MAY contain an `imports` key. Its paths are relative to the directory of that file
 - An import cycle is an error
 - In a file with several YAML documents, each document has its own imports. A document does not see the imports of another document of the same file
 
@@ -397,7 +399,8 @@ slices:                          # this document imports nothing
 
 - A file counts once in an import set, whether it appears twice in a list or is reached through two imports
 - Its slices take the place of its first appearance in the [timeline order](#timeline-order). Later appearances have no effect
-- Two paths name the same file when they are equal once `./`, `..` and doubled `/` are resolved
+- Two imports name the same file when their paths, joined to the directory of the file that lists them, are equal once `./`, `..` and doubled `/` are resolved
+- `..` is resolved on the text of the path: it removes the previous segment, even when that segment is a symbolic link
 
 ```yaml
 imports:
@@ -430,11 +433,11 @@ slices:
 
 ### Processing
 
-A tool MUST process a main document in this order:
+A tool MUST give the same result as processing a main document in this order:
 
 1. Parse the main document
 2. Resolve the imports: read and parse each imported file, then resolve its own imports the same way. Check that each imported file holds at most one document, that there is no cycle, and count each file once
-3. Assemble a single document: all the slices, in the [timeline order](#timeline-order), without `imports`
+3. Assemble a single document: a `slices` key that holds all the slices, in the [timeline order](#timeline-order), and no `imports` key. `slices` is empty when the import set has no slice
 4. Validate the assembled document with the rest of this specification
 
 - The import set means exactly the same as the assembled document

@@ -109,7 +109,7 @@ changes.
   it works, and the reason for each design choice that a rewrite might
   undo. `go doc ./...` gives the role of every package.
 - A rule the specification imposes goes in the comment of the code that
-  enforces it, with a reference to the section of `SPEC.md`.
+  enforces it, with a reference to the section of `spec.md`.
 - Design options that were set aside don't go in comments: they live in
   commit messages and PR descriptions.
 

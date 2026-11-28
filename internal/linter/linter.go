@@ -191,9 +191,9 @@ func (l *Linter) lintViews(sd *ast.SubDoc) {
 
 // lintTestElements reports each test element that matches no step of any
 // slice of the document, which is most often a typo. Each YAML document is
-// checked on its own, as SPEC.md (Document Structure) makes them
+// checked on its own, as spec.md (Document Structure) makes them
 // independent. Exceptions in then are not checked: a failure case usually
-// has its exception in tests only, as in the examples of SPEC.md (Tests).
+// has its exception in tests only, as in the examples of spec.md (Tests).
 func (l *Linter) lintTestElements(sd *ast.SubDoc) {
 	var steps []*ast.Element
 	for _, name := range sd.SliceOrder {

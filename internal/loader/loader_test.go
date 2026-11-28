@@ -19,7 +19,7 @@ func mapLoader(files map[string]string) *Loader {
 	}}
 }
 
-// example is the import set of import.md, section 3.
+// example is the import set of spec.md (Imports).
 var example = map[string]string{
 	"model.yaml": `imports:
   - chapters/registration.yaml

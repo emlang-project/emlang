@@ -282,7 +282,7 @@
 
         <section id="documents">
             <h2>Document Structure</h2>
-            <p>A file may contain one or more YAML documents separated by <code>---</code>. Each document must independently conform to this specification.</p>
+            <p>A file may contain one or more YAML documents separated by <code>---</code>. Each document must independently conform to this specification. Two documents of the same file may define the same slice name. A file with no YAML document is valid.</p>
             <div class="code-wrapper">
                 <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                 <pre><code><span class="hljs-string">---</span>
@@ -344,7 +344,7 @@
             <ul class="rules">
                 <li><code>imports</code> is a list of file paths, or empty</li>
                 <li>A document with <code>imports</code> may omit <code>slices</code></li>
-                <li>A path is relative to the file that lists it, and uses <code>/</code> as separator on every system</li>
+                <li>A path is relative to the directory of the file that lists it, and uses <code>/</code> as separator on every system</li>
                 <li>A path may contain <code>..</code></li>
                 <li>A path names the file exactly, extension included</li>
                 <li>A path must not be empty, start with <code>/</code>, or contain <code>\</code> or <code>:</code></li>

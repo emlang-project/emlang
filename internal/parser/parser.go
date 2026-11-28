@@ -85,10 +85,19 @@ func parseDocument(root *yaml.Node, lead string, doc *ast.Document, subDoc *ast.
 		return nil
 	}
 
+	// A document holds slices or imports (spec.md, Overview). An empty
+	// document is a null scalar, not a mapping, and {} is a mapping
+	// without keys: both are rejected. yaml.v3 puts an empty document on
+	// the line after its ---, so the error gives the line of the ---.
 	docNode := root.Content[0]
 	if docNode.Kind != yaml.MappingNode {
-		return fmt.Errorf("expected mapping at root, got %v", docNode.Kind)
+		line := docNode.Line
+		if isNullNode(docNode) {
+			line = root.Line
+		}
+		return errNoRootKey(line)
 	}
+	found := false
 
 	// The comment above the document is attached to its first key.
 	if len(docNode.Content) > 0 {
@@ -101,6 +110,7 @@ func parseDocument(root *yaml.Node, lead string, doc *ast.Document, subDoc *ast.
 
 		switch keyNode.Value {
 		case "imports":
+			found = true
 			imports, err := parseImports(valueNode)
 			if err != nil {
 				return err
@@ -108,6 +118,7 @@ func parseDocument(root *yaml.Node, lead string, doc *ast.Document, subDoc *ast.
 			subDoc.Imports = imports
 
 		case "slices":
+			found = true
 			slices, sliceOrder, err := parseSlices(valueNode)
 			if err != nil {
 				return err
@@ -123,12 +134,21 @@ func parseDocument(root *yaml.Node, lead string, doc *ast.Document, subDoc *ast.
 			return fmt.Errorf("unknown top-level key %q at line %d", keyNode.Value, keyNode.Line)
 		}
 	}
+	if !found {
+		return errNoRootKey(docNode.Line)
+	}
 
 	return nil
 }
 
+// errNoRootKey reports a document that is not a mapping with a slices or
+// an imports key.
+func errNoRootKey(line int) error {
+	return fmt.Errorf("document at line %d must be a mapping with a slices or imports key", line)
+}
+
 // parseImports parses the imports key: a list of strings, or null
-// (import.md, section 5.1). Each string is a path checked by checkImportPath.
+// (spec.md, The imports Key). Each string is a path checked by checkImportPath.
 func parseImports(node *yaml.Node) ([]*ast.Import, error) {
 	if isNullNode(node) {
 		return nil, nil
@@ -154,7 +174,7 @@ func parseImports(node *yaml.Node) ([]*ast.Import, error) {
 	return imports, nil
 }
 
-// checkImportPath rejects the paths that import.md, section 5.3, forbids.
+// checkImportPath rejects the paths that spec.md (Paths) forbids.
 // A path is relative, so it does not start with '/'. The separator is
 // always '/', so a backslash is rejected: Windows reads it as a separator,
 // and the same path would name another file there. A ':' is rejected

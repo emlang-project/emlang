@@ -17,7 +17,7 @@
 // section, and non-empty names. It returns the first error it finds.
 //
 // The imports key of a document is read into SubDoc.Imports, with the
-// form of each path checked (import.md, sections 5.1 and 5.3). Parse reads
+// form of each path checked (spec.md, The imports Key and Paths). Parse reads
 // a single source and never opens the files it lists: the loader package
 // resolves them.
 package parser
