@@ -67,8 +67,24 @@ func TestParseMinimalConfig(t *testing.T) {
 	if len(cfg.Diagram.CSS) != 0 {
 		t.Errorf("expected no CSS overrides, got %d", len(cfg.Diagram.CSS))
 	}
+	if !cfg.Diagram.Serve.Minimap {
+		t.Error("expected diagram.serve.minimap to default to true")
+	}
+}
+
+func TestLoadMinimapOff(t *testing.T) {
+	cfgFile := filepath.Join(t.TempDir(), ".emlang.yaml")
+	content := "diagram:\n  serve:\n    minimap: false\n"
+	if err := os.WriteFile(cfgFile, []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := Load(cfgFile)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
 	if cfg.Diagram.Serve.Minimap {
-		t.Error("expected diagram.serve.minimap to default to false")
+		t.Error("expected diagram.serve.minimap to be false")
 	}
 }
 
@@ -85,7 +101,9 @@ func TestLoadNoFileReturnsDefaults(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	_ = cfg // should load without error
+	if !cfg.Diagram.Serve.Minimap {
+		t.Error("expected diagram.serve.minimap to default to true")
+	}
 }
 
 func TestLoadMissingExplicitPathErrors(t *testing.T) {

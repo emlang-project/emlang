@@ -119,7 +119,7 @@ diagram:
   # serve:
   #   address: 127.0.0.1
   #   port: 8274
-  #   minimap: false
+  #   minimap: true
 
   # css:
   #   --diagram-bg-color: "#ffffff"

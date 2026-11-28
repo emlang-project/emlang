@@ -34,11 +34,17 @@ type DiagramConfig struct {
 type ServeConfig struct {
 	Address string `yaml:"address"`
 	Port    int    `yaml:"port"`
-	Minimap bool   `yaml:"minimap"` // show a minimap in the page (default false)
+	Minimap bool   `yaml:"minimap"` // show a minimap in the page (default true)
+}
+
+// Default returns the configuration used when a key is not set. Load
+// decodes the file over it, so a key left out keeps its default value.
+func Default() *Config {
+	return &Config{Diagram: DiagramConfig{Serve: ServeConfig{Minimap: true}}}
 }
 
 // Load resolves and loads the config file with priority: flagPath > EMLANG_CONFIG env > .emlang.yaml in cwd.
-// Returns a zero-value config if no file is found at the default path.
+// Returns Default() if no file is found at the default path.
 // Returns an error if an explicit path (flag or env) doesn't exist or contains invalid YAML.
 func Load(flagPath string) (*Config, error) {
 	path := flagPath
@@ -56,15 +62,15 @@ func Load(flagPath string) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) && !explicit {
-			return &Config{}, nil
+			return Default(), nil
 		}
 		return nil, fmt.Errorf("reading config: %w", err)
 	}
 
-	var cfg Config
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
+	cfg := Default()
+	if err := yaml.Unmarshal(data, cfg); err != nil {
 		return nil, fmt.Errorf("parsing config %s: %w", path, err)
 	}
 
-	return &cfg, nil
+	return cfg, nil
 }

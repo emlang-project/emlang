@@ -767,7 +767,7 @@ minimap.addEventListener("pointermove", function(e) {
 minimap.addEventListener("pointerup", function() { minimapDragging = false; });
 minimap.addEventListener("pointercancel", function() { minimapDragging = false; });
 
-chkMinimap.checked = localStorage.getItem("emlang-repl-minimap") === "true";
+chkMinimap.checked = localStorage.getItem("emlang-repl-minimap") !== "false";
 chkMinimap.addEventListener("change", function() {
   localStorage.setItem("emlang-repl-minimap", chkMinimap.checked ? "true" : "false");
   scheduleMinimap();
