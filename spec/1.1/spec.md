@@ -347,7 +347,7 @@ imports:
 - A path MUST NOT start with `/`
 - The separator is `/` on every operating system. A path MUST NOT contain `\`
 - A path MUST NOT contain `:`
-- A path MAY contain `..` at any position
+- A path MAY contain `..`
 - A path names the file exactly, extension included. Tools MUST NOT add an extension. The extension is free
 - A path SHOULD match the case of the file name. Whether a tool ignores case is left to the tool
 - A path that names no file is an error
