@@ -31,10 +31,10 @@
       ]
     },
     "importPath": {
-      "description": "Path relative to this file, with / as separator: not empty, not absolute, not a URL, no backslash",
+      "description": "Path relative to this file, with / as separator: not empty, no leading /, no backslash, no colon",
       "type": "string",
       "minLength": 1,
-      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*://)[^\\\\]*$"
+      "pattern": "^(?!/)[^\\\\:]*$"
     },
     "slices": {
       "description": "Named slices",

@@ -338,8 +338,9 @@ imports:
 
 - A path MUST be relative to the file that contains the `imports` key
 - A path MUST NOT be empty
-- A path MUST NOT be absolute, and MUST NOT be a URL
+- A path MUST NOT start with `/`
 - The separator is `/` on every operating system. A path MUST NOT contain `\`
+- A path MUST NOT contain `:`. This excludes drives such as `C:` and URLs
 - A path MAY contain `..` at any position
 - A path names the file exactly, extension included. Tools MUST NOT add an extension. The extension is free
 - Tools decide how a path names a file, for example for case
@@ -352,7 +353,8 @@ imports:
   - ../../common/errors.yaml             # ✅
   - ../shared/errors                     # ❌ no such file: the extension is missing
   - /home/me/shared/errors.yaml          # ❌ absolute path
-  - https://example.com/errors.yaml      # ❌ URL
+  - C:/shared/errors.yaml                # ❌ contains :
+  - https://example.com/errors.yaml      # ❌ contains :
   - ..\shared\errors.yaml                # ❌ \ separator
   - ""                                   # ❌ empty path
 ```

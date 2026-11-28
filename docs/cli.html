@@ -532,6 +532,7 @@ cat model.yaml | emlang diagram -o diagram.html -</code></pre>
             <p>A document can list other files under its <code>imports</code> key, as described in the <a href="spec.html#imports" style="color: var(--violet-6);">specification</a>. <code>parse</code>, <code>lint</code> and <code>diagram</code> read the main file and every file it imports, then work on one document that holds all their slices.</p>
             <ul class="rules">
                 <li>A path is relative to the file that lists it.</li>
+                <li>A path uses <code>/</code> as separator, and must not start with <code>/</code> or contain <code>\</code> or <code>:</code>.</li>
                 <li>The imports of a document read from stdin are relative to the current directory.</li>
                 <li>Two paths name the same file when they are equal once <code>./</code>, <code>..</code> and doubled <code>/</code> are resolved. Symbolic links are not followed, and case matters.</li>
                 <li>An imported file must be a regular file of at most 10 MB.</li>

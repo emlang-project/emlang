@@ -154,30 +154,24 @@ func parseImports(node *yaml.Node) ([]*ast.Import, error) {
 	return imports, nil
 }
 
-// checkImportPath rejects the paths that import.md, section 5.3, forbids:
-// absolute paths and URLs. The separator is always '/', so a backslash is
-// rejected too: the same path would point to another file on Windows.
+// checkImportPath rejects the paths that import.md, section 5.3, forbids.
+// A path is relative, so it does not start with '/'. The separator is
+// always '/', so a backslash is rejected: Windows reads it as a separator,
+// and the same path would name another file there. A ':' is rejected
+// everywhere: Windows does not allow it in a file name and reads it as a
+// drive (C:) or a stream (a.yaml:x). This rule also rejects URLs.
 func checkImportPath(p string) error {
 	switch {
 	case p == "":
 		return fmt.Errorf("path is empty")
-	case strings.Contains(p, "://"):
-		return fmt.Errorf("path must not be a URL")
-	case strings.HasPrefix(p, "/") || isDrivePath(p):
+	case strings.HasPrefix(p, "/"):
 		return fmt.Errorf("path must be relative")
 	case strings.Contains(p, `\`):
 		return fmt.Errorf("path must use / as separator")
+	case strings.Contains(p, ":"):
+		return fmt.Errorf("path must not contain ':'")
 	}
 	return nil
-}
-
-// isDrivePath reports whether p starts with a Windows drive, such as C:.
-func isDrivePath(p string) bool {
-	if len(p) < 2 || p[1] != ':' {
-		return false
-	}
-	c := p[0]
-	return ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z')
 }
 
 // parseSlices parses the slices section.

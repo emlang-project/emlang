@@ -1140,8 +1140,9 @@ func TestParseImportsErrors(t *testing.T) {
 		{"null item", "imports:\n  - ~\n", "import must be a string"},
 		{"empty", "imports:\n  - ''\n", "path is empty"},
 		{"absolute", "imports:\n  - /home/me/a.yaml\n", "path must be relative"},
-		{"drive", "imports:\n  - C:/a.yaml\n", "path must be relative"},
-		{"url", "imports:\n  - https://example.com/a.yaml\n", "path must not be a URL"},
+		{"drive", "imports:\n  - C:/a.yaml\n", "path must not contain ':'"},
+		{"url", "imports:\n  - https://example.com/a.yaml\n", "path must not contain ':'"},
+		{"colon", "imports:\n  - notes:v2.yaml\n", "path must not contain ':'"},
 		{"backslash", "imports:\n  - shared\\\\a.yaml\n", "path must use / as separator"},
 	}
 	for _, tt := range tests {
