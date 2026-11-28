@@ -42,7 +42,6 @@
                 <li>An Emlang file must be a valid YAML file</li>
                 <li>Each YAML document must contain a <code>slices</code> top-level key, unless it contains an <code>imports</code> key</li>
                 <li><code>slices</code> may be empty</li>
-                <li>A file may contain multiple YAML documents separated by <code>---</code></li>
                 <li>The root object must not contain properties other than <code>slices</code> and <a href="#imports"><code>imports</code></a></li>
             </ul>
             <div class="code-wrapper">
@@ -127,7 +126,6 @@
                 <li>Element names are free-form text</li>
                 <li>Names must not be empty</li>
                 <li>Names must not end with <code>/</code></li>
-                <li>Names may contain spaces, accents, and special characters</li>
             </ul>
 
             <h3 id="swimlanes">Swimlanes</h3>
@@ -202,7 +200,7 @@
             </div>
 
             <h3 id="multiple-slices">Multiple Slices</h3>
-            <p>Multiple slices may be defined in the same document. Both direct and extended forms may coexist.</p>
+            <p>Multiple slices may be defined in the same document.</p>
             <div class="code-wrapper">
                 <button class="copy-btn" onclick="copyCode(this)">Copy</button>
                 <pre><code><span class="hljs-attr">slices:</span>
@@ -349,7 +347,6 @@
             <h3 id="import-paths">Paths</h3>
             <ul class="rules">
                 <li><code>imports</code> is a list of file paths, or empty</li>
-                <li>A document with <code>imports</code> may omit <code>slices</code></li>
                 <li>A path is relative to the directory of the file that lists it</li>
                 <li>The separator is <code>/</code></li>
                 <li>No extension is added to a path</li>

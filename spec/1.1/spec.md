@@ -9,7 +9,6 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 - An Emlang file MUST be a valid YAML file
 - Each YAML document MUST contain a `slices` top-level key, unless it contains an `imports` key
 - `slices` MAY be empty (null value in YAML)
-- A file MAY contain multiple YAML documents separated by `---`
 - The root object MUST NOT contain properties other than `slices` and `imports` (see [Imports](#imports))
 
 ```yaml
@@ -35,7 +34,6 @@ Emlang defines 5 element types, each with multiple prefix forms:
 
 - All prefix forms of a given type are semantically equivalent
 - An element MUST contain exactly one type key
-- An element MUST NOT contain more than one type key
 - An element MAY contain a `props` key
 - An element MUST NOT contain keys other than one type key and `props`
 
@@ -54,7 +52,6 @@ Emlang defines 5 element types, each with multiple prefix forms:
 - Element names are free-form text
 - Names MUST NOT be empty
 - Names MUST NOT end with `/` (a swimlane prefix alone is not a valid name)
-- Names MAY contain spaces, accents, and special characters
 
 ```yaml
 # ✅ Valid
@@ -70,8 +67,7 @@ Emlang defines 5 element types, each with multiple prefix forms:
 ### Swimlanes
 
 - Swimlanes are OPTIONAL
-- A swimlane MUST be specified as a prefix separated by `/` before the element name
-- The swimlane is the text before the first `/`. The rest is the element name, which MAY contain `/`
+- The swimlane is the text before the first `/` of the name. The rest is the element name, which MAY contain `/`
 - Spaces around the swimlane and around the element name are ignored. An empty swimlane, as in `/RegisterUser`, means no swimlane
 
 ```yaml
@@ -84,8 +80,6 @@ Emlang defines 5 element types, each with multiple prefix forms:
 
 ### Properties
 
-- Properties are OPTIONAL
-- Properties MUST be defined under a `props` key
 - The `props` value MUST be an object or empty (null value in YAML)
 - The structure of `props` is free-form. Consuming tools decide how to interpret it
 
@@ -125,7 +119,7 @@ slices:
 
 ### Extended Form
 
-- The extended form is an object with `steps` and optionally `tests`
+- The extended form is an object
 - `steps` is REQUIRED but MAY be empty (null value in YAML)
 - `tests` is OPTIONAL and MAY be empty (null value in YAML)
 - The extended form MUST NOT contain properties other than `steps` and `tests`
@@ -154,7 +148,6 @@ slices:
 ### Multiple Slices
 
 - Multiple slices MAY be defined in the same document
-- Both direct and extended forms MAY coexist in the same document
 
 ```yaml
 slices:
@@ -173,19 +166,12 @@ slices:
 ## Tests
 
 - Tests MUST be defined inside a slice using the extended form
-- `tests` MAY be empty (null value in YAML)
 - Each test follows a Given-When-Then structure
 
 ### Test Structure
 
-| Section  | Required | Allowed element types      |
-|----------|----------|----------------------------|
-| `given`  | No       | `e` (event), `v` (view)    |
-| `when`   | No       | `c` (command)              |
-| `then`   | No       | `e` (event), `v` (view), `x` (exception) |
-
 - `given`, `when`, and `then` are all OPTIONAL and MAY be empty (null value in YAML)
-- A test MAY be empty
+- A test MAY be empty (null value in YAML)
 - If `given` is present and non-empty, its elements MUST be events or views
 - If `when` is present and non-empty, its elements MUST be commands
 - If `then` is present and non-empty, its elements MUST be events, views, or exceptions
@@ -237,11 +223,8 @@ tests:
 
 ## Document Structure
 
-- A file MAY contain one or more YAML documents
-- Documents MUST be separated by `---`
+- A file MAY contain any number of YAML documents, including none
 - Each document MUST independently conform to this specification
-- Two documents of the same file MAY define the same slice name
-- A file with no YAML document is valid and holds no slices
 
 ```yaml
 ---
@@ -275,7 +258,7 @@ A document MAY import other files. Each imported file adds its slices to the tim
 | Term           | Definition                                                                                   |
 |----------------|----------------------------------------------------------------------------------------------|
 | Main document  | A YAML document of the file given to the tool. Each main document has its own import set.   |
-| Import set     | The main document and every file it imports, directly or not. It is validated as a whole.    |
+| Import set     | The main document and every file it imports, directly or not.                                |
 
 ```yaml
 # model.yaml
@@ -329,7 +312,6 @@ The timeline of `model.yaml` is: `Start registration`, `Submit registration`, `C
 - A document MAY contain an `imports` top-level key
 - `imports` MUST be a list of strings, or empty (null value in YAML)
 - Each string is a file path
-- A document that contains `imports` MAY omit `slices`
 
 ```yaml
 # ❌ Invalid: a string, not a list
@@ -338,6 +320,20 @@ imports: shared/errors.yaml
 # ❌ Invalid: an object, not a string
 imports:
   - path: shared/errors.yaml
+```
+
+```yaml
+# model.yaml
+imports:
+  - parts/registration.yaml      # its slices join this document only
+
+slices:
+  Start registration:
+    - c: StartRegistration
+---
+slices:                          # this document imports nothing
+  Sign out:
+    - c: SignOut
 ```
 
 ### Paths
@@ -366,11 +362,8 @@ imports:
 
 - An import takes the whole content of a file
 - An imported file MUST NOT contain more than one YAML document
-- An empty imported file adds nothing, like a document without slices
 - An imported file MUST conform to this specification on its own, as a main document
-- An imported file MAY contain an `imports` key. Its paths are relative to the directory of that file
 - An import cycle is an error
-- In a file with several YAML documents, each document has its own imports. A document does not see the imports of another document of the same file
 
 ```yaml
 # a.yaml
@@ -380,20 +373,6 @@ imports:
 # b.yaml
 imports:
   - a.yaml       # ❌ cycle: a.yaml -> b.yaml -> a.yaml
-```
-
-```yaml
-# model.yaml
-imports:
-  - parts/registration.yaml      # its slices join this document only
-
-slices:
-  Start registration:
-    - c: StartRegistration
----
-slices:                          # this document imports nothing
-  Sign out:
-    - c: SignOut
 ```
 
 ### Same File Imported Twice
@@ -437,7 +416,7 @@ slices:
 A tool MUST give the same result as processing a main document in this order:
 
 1. Parse the main document
-2. Resolve the imports: read and parse each imported file, then resolve its own imports the same way. Check that each imported file holds at most one document, that there is no cycle, and count each file once
+2. Resolve the imports: read and parse each imported file, then resolve its own imports the same way
 3. Assemble a single document: a `slices` key that holds all the slices, in the [timeline order](#timeline-order), and no `imports` key. `slices` is empty when the import set has no slice
 4. Validate the assembled document with the rest of this specification
 
@@ -448,7 +427,7 @@ A tool MUST give the same result as processing a main document in this order:
 
 ## Comments
 
-- Standard YAML comments (`#`) MAY be used anywhere
+Like any YAML file, an Emlang file can hold comments.
 
 ```yaml
 slices:
