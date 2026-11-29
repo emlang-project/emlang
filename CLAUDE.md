@@ -17,6 +17,10 @@ version: update it when a new version is published.
   between versions.
 - A correction that changes no valid model is edited in place, without
   a new version.
+- Each page ends with a Versions section: one line per version, newest
+  first, with a link and what the version adds. A new version adds its
+  line to every page. This list is the only place where a page mentions
+  other versions.
 - A spec version lands in the same branch as its implementation in the
   CLI.
 
