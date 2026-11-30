@@ -20,8 +20,8 @@ const (
 	// KindParse is a file that is not a valid Emlang document.
 	KindParse Kind = iota
 	// KindImport is an import that cannot be resolved: missing file,
-	// cycle, several documents in an imported file, or a slice name
-	// defined twice.
+	// cycle, several documents in an imported file, or a slice or
+	// timeline name defined twice.
 	KindImport
 )
 
@@ -123,19 +123,33 @@ func (l *Loader) LoadSource(name, dir string, src []byte) (*ast.Document, error)
 	read := map[string]bool{}
 	for _, sd := range doc.SubDocs {
 		w := &walk{
-			loader:  l,
-			doc:     doc,
-			target:  sd,
-			visited: map[string]bool{name: true},
-			stack:   []string{name},
-			owners:  map[string]owner{},
-			read:    read,
+			loader:    l,
+			doc:       doc,
+			target:    sd,
+			visited:   map[string]bool{name: true},
+			stack:     []string{name},
+			owners:    map[string]owner{},
+			timelines: map[string]owner{},
+			files:     map[string]*file{},
+			read:      read,
 		}
 		for _, sliceName := range sd.SliceOrder {
-			w.owners[sliceName] = owner{slice: sd.Slices[sliceName]}
+			w.owners[sliceName] = owner{file: sd.Slices[sliceName].File, line: sd.Slices[sliceName].Line}
 		}
+		for _, tl := range sd.Timelines {
+			w.timelines[tl.Name] = owner{file: tl.File, line: tl.Line}
+		}
+		local := sd.Timelines
 		for _, imp := range sd.Imports {
 			if err := w.visit(name, dir, imp, nil); err != nil {
+				return nil, err
+			}
+		}
+		if err := w.checkTimelines(shown, local, sd.Slices, nil); err != nil {
+			return nil, err
+		}
+		for _, f := range w.order {
+			if err := w.checkTimelines(f.shown, f.sub.Timelines, w.scope(f), f.chain); err != nil {
 				return nil, err
 			}
 		}
@@ -144,21 +158,42 @@ func (l *Loader) LoadSource(name, dir string, src []byte) (*ast.Document, error)
 	return doc, nil
 }
 
-// owner is where a slice name is defined in an import set.
+// owner is where a slice or timeline name is defined in an import set.
 type owner struct {
-	slice *ast.Slice
+	file  string
+	line  int
 	chain []Link
+}
+
+func (o owner) String() string {
+	where := fmt.Sprintf("%s:%d", o.file, o.line)
+	if len(o.chain) > 0 {
+		where += ", imported by " + chainText(o.chain)
+	}
+	return where
+}
+
+// file is an imported file of an import set.
+type file struct {
+	shown   string                // name shown in errors
+	sub     *ast.SubDoc           // its YAML document
+	imports []string              // names of the files it imports
+	chain   []Link                // imports that lead to it
+	slices  map[string]*ast.Slice // memo of scope
 }
 
 // walk holds the state of the walk of one import set.
 type walk struct {
-	loader  *Loader
-	doc     *ast.Document
-	target  *ast.SubDoc      // YAML document of the main file the slices join
-	visited map[string]bool  // files in the import set
-	stack   []string         // files on the walk path, main file first
-	owners  map[string]owner // slice name -> where it is defined
-	read    map[string]bool  // files already added to doc.Imported
+	loader    *Loader
+	doc       *ast.Document
+	target    *ast.SubDoc      // YAML document of the main file the slices join
+	visited   map[string]bool  // files in the import set
+	stack     []string         // files on the walk path, main file first
+	owners    map[string]owner // slice name -> where it is defined
+	timelines map[string]owner // timeline name -> where it is defined
+	files     map[string]*file // imported files that hold a document, by name
+	order     []*file          // the same files, in the order of the walk
+	read      map[string]bool  // files already added to doc.Imported
 }
 
 // visit resolves imp, listed in the file importer whose directory is dir,
@@ -220,18 +255,31 @@ func (w *walk) visit(importer, dir string, imp *ast.Import, chain []Link) error 
 	for _, sliceName := range sub.SliceOrder {
 		slice := sub.Slices[sliceName]
 		if first, ok := w.owners[sliceName]; ok {
-			where := fmt.Sprintf("%s:%d", first.slice.File, first.slice.Line)
-			if len(first.chain) > 0 {
-				where += ", imported by " + chainText(first.chain)
-			}
 			return &Error{Kind: KindImport, File: shown, Line: slice.Line, Column: slice.Column, Chain: chain,
-				Err: fmt.Errorf("slice %q is already defined at %s", sliceName, where)}
+				Err: fmt.Errorf("slice %q is already defined at %s", sliceName, first)}
 		}
-		w.owners[sliceName] = owner{slice: slice, chain: chain}
+		w.owners[sliceName] = owner{file: shown, line: slice.Line, chain: chain}
 		w.target.Slices[sliceName] = slice
 		w.target.SliceOrder = append(w.target.SliceOrder, sliceName)
 		w.doc.Slices[sliceName] = slice
 	}
+
+	// Timelines join in the same order as slices (the spec, Timelines).
+	for _, tl := range sub.Timelines {
+		if first, ok := w.timelines[tl.Name]; ok {
+			return &Error{Kind: KindImport, File: shown, Line: tl.Line, Column: tl.Column, Chain: chain,
+				Err: fmt.Errorf("timeline %q is already defined at %s", tl.Name, first)}
+		}
+		w.timelines[tl.Name] = owner{file: shown, line: tl.Line, chain: chain}
+		w.target.Timelines = append(w.target.Timelines, tl)
+	}
+
+	f := &file{shown: shown, sub: sub, chain: chain}
+	for _, next := range sub.Imports {
+		f.imports = append(f.imports, path.Join(path.Dir(name), next.Path))
+	}
+	w.files[name] = f
+	w.order = append(w.order, f)
 
 	w.stack = append(w.stack, name)
 	defer func() { w.stack = w.stack[:len(w.stack)-1] }()
@@ -243,8 +291,50 @@ func (w *walk) visit(importer, dir string, imp *ast.Import, chain []Link) error 
 	return nil
 }
 
-// setFile records file as the source of every slice and element of sd.
+// scope returns the slices a timeline of f may name: those of f and of
+// the files it imports, directly or not (the spec, Timelines). A file
+// that f imports may have been reached first through another file, so the
+// scope follows the imports of each file rather than the order of the walk.
+func (w *walk) scope(f *file) map[string]*ast.Slice {
+	if f.slices != nil {
+		return f.slices
+	}
+	f.slices = map[string]*ast.Slice{}
+	for name, slice := range f.sub.Slices {
+		f.slices[name] = slice
+	}
+	for _, name := range f.imports {
+		// An empty file holds no document and adds nothing.
+		if next, ok := w.files[name]; ok {
+			for n, slice := range w.scope(next) {
+				f.slices[n] = slice
+			}
+		}
+	}
+	return f.slices
+}
+
+// checkTimelines reports the first slice that a timeline of a file names
+// and that is not in scope. The file is then not valid on its own, hence
+// a KindParse error.
+func (w *walk) checkTimelines(shown string, timelines []*ast.Timeline, scope map[string]*ast.Slice, chain []Link) error {
+	for _, tl := range timelines {
+		for _, ref := range tl.Slices {
+			if _, ok := scope[ref.Name]; !ok {
+				return &Error{Kind: KindParse, File: shown, Line: ref.Line, Column: ref.Column, Chain: chain,
+					Err: fmt.Errorf("timeline %q: slice %q is not defined in this file or in the files it imports", tl.Name, ref.Name)}
+			}
+		}
+	}
+	return nil
+}
+
+// setFile records file as the source of every slice, element and
+// timeline of sd.
 func setFile(sd *ast.SubDoc, file string) {
+	for _, tl := range sd.Timelines {
+		tl.File = file
+	}
 	for _, slice := range sd.Slices {
 		slice.File = file
 		for _, elem := range slice.Elements {

@@ -268,3 +268,96 @@ func TestLoadEmptyFile(t *testing.T) {
 		t.Errorf("an empty file is still part of the import set")
 	}
 }
+
+func timelineNames(t *testing.T, files map[string]string) []string {
+	t.Helper()
+	doc, err := mapLoader(files).Load("model.yaml")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	var names []string
+	for _, tl := range doc.SubDocs[0].Timelines {
+		names = append(names, tl.Name+"@"+tl.File)
+	}
+	return names
+}
+
+func TestLoadTimelinesOrder(t *testing.T) {
+	files := map[string]string{
+		"model.yaml": "imports:\n  - a.yaml\n  - c.yaml\ntimelines:\n  M:\n",
+		"a.yaml":     "imports:\n  - b.yaml\ntimelines:\n  A:\n",
+		"b.yaml":     "timelines:\n  B:\n",
+		"c.yaml":     "imports:\n  - b.yaml\ntimelines:\n  C:\n",
+	}
+	got := timelineNames(t, files)
+	want := []string{"M@model.yaml", "A@a.yaml", "B@b.yaml", "C@c.yaml"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("timelines = %v, want %v", got, want)
+	}
+}
+
+func TestLoadTimelinesScope(t *testing.T) {
+	// routes.yaml names a slice of shared.yaml, which it imports through
+	// a.yaml. The walk reaches shared.yaml first through model.yaml.
+	files := map[string]string{
+		"model.yaml":  "imports:\n  - shared.yaml\n  - routes.yaml\ntimelines:\n  All:\n    - S\n    - R\n",
+		"shared.yaml": "slices:\n  S:\n    - c: S\n",
+		"a.yaml":      "imports:\n  - shared.yaml\n",
+		"routes.yaml": "imports:\n  - a.yaml\nslices:\n  R:\n    - c: R\ntimelines:\n  Route:\n    - S\n    - R\n",
+	}
+	got := timelineNames(t, files)
+	want := []string{"All@model.yaml", "Route@routes.yaml"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("timelines = %v, want %v", got, want)
+	}
+}
+
+func TestLoadTimelinesErrors(t *testing.T) {
+	tests := []struct {
+		name  string
+		files map[string]string
+		kind  Kind
+		want  string
+	}{
+		{
+			name:  "unknown slice in the main file",
+			files: map[string]string{"model.yaml": "slices:\n  A:\ntimelines:\n  T:\n    - A\n    - B\n"},
+			kind:  KindParse,
+			want:  `model.yaml:6:7: timeline "T": slice "B" is not defined in this file or in the files it imports`,
+		},
+		{
+			name: "slice of a file not imported",
+			files: map[string]string{
+				"model.yaml":   "imports:\n  - catalog.yaml\n  - routes.yaml\n",
+				"catalog.yaml": "slices:\n  Browse catalog:\n    - c: SearchBooks\n",
+				"routes.yaml":  "timelines:\n  Happy path:\n    - Browse catalog\n",
+			},
+			kind: KindParse,
+			want: `routes.yaml:3:7: timeline "Happy path": slice "Browse catalog" is not defined in this file or in the files it imports (import chain: model.yaml:3)`,
+		},
+		{
+			name: "timeline defined in two files",
+			files: map[string]string{
+				"model.yaml": "imports:\n  - a.yaml\ntimelines:\n  T:\n",
+				"a.yaml":     "timelines:\n  T:\n",
+			},
+			kind: KindImport,
+			want: `a.yaml:2:3: timeline "T" is already defined at model.yaml:4 (import chain: model.yaml:2)`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := mapLoader(tt.files).Load("model.yaml")
+			var lerr *Error
+			if !errors.As(err, &lerr) {
+				t.Fatalf("expected *Error, got %v", err)
+			}
+			if lerr.Kind != tt.kind {
+				t.Errorf("kind: got %d, want %d", lerr.Kind, tt.kind)
+			}
+			if err.Error() != tt.want {
+				t.Errorf("message:\n got %s\nwant %s", err, tt.want)
+			}
+		})
+	}
+}
