@@ -170,7 +170,7 @@ emlang init</code></pre>
             </div>
 
             <h3>Output</h3>
-            <p>Displays a summary of the document including the number of slices, and for each slice: its name, element count, element details (type, swimlane, name, properties), and attached tests.</p>
+            <p>Displays a summary of the document including the number of slices, and for each slice: its name, element count, element details (type, swimlane, name, properties), and attached tests. It then lists each timeline with its slices.</p>
 
             <h3>Examples</h3>
             <div class="code-wrapper">
@@ -296,7 +296,7 @@ emlang -c custom-config.yaml lint model.yaml</code></pre>
             <ul class="plain">
                 <li>Element keys use one style: short (<code>e</code>) or long (<code>event</code>).</li>
                 <li>A slice without tests uses the direct form, a list of elements without a <code>steps</code> key.</li>
-                <li>Keys follow a fixed order: <code>imports</code> before <code>slices</code>; <code>steps</code> before <code>tests</code>; <code>given</code>, <code>when</code>, then <code>then</code>; the element type before <code>props</code>.</li>
+                <li>Keys follow a fixed order: <code>imports</code>, <code>slices</code>, then <code>timelines</code>; <code>steps</code> before <code>tests</code>; <code>given</code>, <code>when</code>, then <code>then</code>; the element type before <code>props</code>.</li>
                 <li>Element names and swimlanes are trimmed: <code>" Lane / Name "</code> becomes <code>"Lane/Name"</code>.</li>
             </ul>
             <p>Comments, quoting, prop values, import paths, and the order of slices, tests, elements and props are kept as written.</p>
@@ -453,6 +453,17 @@ cat model.yaml | emlang fmt -</code></pre>
             <p>The <code>--serve</code> flag watches the input file and the files it imports, regenerates the diagram when one of them changes, and opens your browser. It cannot be combined with <code>-o</code> or stdin (<code>-</code>).</p>
             <p>The served page shows a minimap of the diagram. To hide it, set <a href="config.html#diagram" style="color: var(--violet-6);"><code>diagram.serve.minimap</code></a> to <code>false</code>.</p>
             <p>Diagram appearance can be customized via the <a href="#config-diagram" style="color: var(--violet-6);">diagram configuration</a>.</p>
+
+            <h3>Timelines</h3>
+            <p>A document with <a href="spec.html#timelines" style="color: var(--violet-6);">timelines</a> is drawn as one diagram per timeline, from top to bottom.</p>
+            <ul class="rules">
+                <li>Each timeline is drawn under its name, in the order of the document.</li>
+                <li>The slices that no timeline names are drawn last, without a name.</li>
+                <li>A slice named by several timelines is drawn in each of them, with its tests.</li>
+                <li>An empty timeline is drawn as its name above an empty column.</li>
+                <li>A timeline shows only the swimlanes it uses. Swimlanes come in the same order in every timeline.</li>
+                <li>The document comment is shown above its timelines.</li>
+            </ul>
 
             <h3>Connectors</h3>
             <p>A connector links each element to the next one in its slice.</p>
