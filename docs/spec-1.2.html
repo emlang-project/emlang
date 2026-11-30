@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Specification 1.2 - Emlang</title>
+    <meta name="description" content="Emlang language specification 1.2: Event Modeling in YAML.">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="canonical" href="https://emlang-project.github.io/spec-1.2.html">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav>
+        <div class="nav-inner">
+            <a href="index.html" class="nav-logo"><img src="logo.svg" alt="Emlang" class="nav-logo-img"> The Emlang Project</a> <a href="https://github.com/emlang-project/emlang/releases/latest" class="nav-version">dev</a>
+            <button class="nav-toggle" aria-label="Toggle navigation" onclick="document.querySelector('.nav-links').classList.toggle('open')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+            </button>
+            <ul class="nav-links">
+                <li><a href="index.html#getting-started">Getting Started</a></li>
+                <li><a href="spec.html">Specification</a></li>
+                <li><a href="cli.html">CLI Reference</a></li>
+                <li><a href="repl.html" target="_blank">Try Emlang</a></li>
+                <li><a href="https://github.com/emlang-project/emlang" target="_blank" aria-label="GitHub" class="nav-github"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Specification 1.2</h1>
+            <p>Emlang is a YAML-based DSL for describing systems with Event Modeling patterns.</p>
+        </div>
+
+        <div class="content-layout">
+        <div class="content-main">
+
+        <section id="overview">
+            <h2>Overview</h2>
+            <p>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in <a href="https://www.rfc-editor.org/rfc/rfc2119" style="color: var(--violet-6);">RFC 2119</a>.</p>
+            <ul class="rules">
+                <li>An Emlang file MUST be a valid YAML file</li>
+                <li>Each YAML document MUST contain a <code>slices</code> top-level key, unless it contains an <code>imports</code> key</li>
+                <li><code>slices</code> MAY be empty (null value in YAML)</li>
+                <li>The root object MUST NOT contain properties other than <code>slices</code> and <code>imports</code> (see <a href="#imports" style="color: var(--violet-6);">Imports</a>)</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code>---
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">SliceName:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Swimlane/TriggerName</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">DoSomething</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">SomethingDone</span></code></pre>
+            </div>
+        </section>
+
+        <section id="elements">
+            <h2>Elements</h2>
+            <p>Emlang defines 5 element types, each with multiple prefix forms:</p>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Short</th>
+                            <th>Acronym</th>
+                            <th>Long</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Trigger</td>
+                            <td><code>t:</code></td>
+                            <td><code>trg:</code></td>
+                            <td><code>trigger:</code></td>
+                        </tr>
+                        <tr>
+                            <td>Command</td>
+                            <td><code>c:</code></td>
+                            <td><code>cmd:</code></td>
+                            <td><code>command:</code></td>
+                        </tr>
+                        <tr>
+                            <td>Event</td>
+                            <td><code>e:</code></td>
+                            <td><code>evt:</code></td>
+                            <td><code>event:</code></td>
+                        </tr>
+                        <tr>
+                            <td>Exception</td>
+                            <td><code>x:</code></td>
+                            <td><code>err:</code></td>
+                            <td><code>exception:</code></td>
+                        </tr>
+                        <tr>
+                            <td>View</td>
+                            <td><code>v:</code></td>
+                            <td></td>
+                            <td><code>view:</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <ul class="rules">
+                <li>All prefix forms of a given type are semantically equivalent</li>
+                <li>An element MUST contain exactly one type key</li>
+                <li>An element MAY contain a <code>props</code> key</li>
+                <li>An element MUST NOT contain keys other than one type key and <code>props</code></li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># ✅ Valid</span>
+- <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+- <span class="hljs-attr">e:</span> <span class="hljs-string">UserRegistered</span>
+
+<span class="hljs-comment"># ❌ Invalid: two type keys in the same item</span>
+- <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+  <span class="hljs-attr">e:</span> <span class="hljs-string">UserRegistered</span></code></pre>
+            </div>
+            <h3 id="naming">Naming</h3>
+            <ul class="rules">
+                <li>Element names are free-form text</li>
+                <li>Names MUST NOT be empty</li>
+                <li>Names MUST NOT end with <code>/</code> (a swimlane prefix alone is not a valid name)</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># ✅ Valid</span>
+- <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+- <span class="hljs-attr">e:</span> <span class="hljs-string">Utilisateur enregistré</span>
+
+<span class="hljs-comment"># ❌ Invalid: empty name</span>
+- <span class="hljs-attr">e:</span>
+- <span class="hljs-attr">e:</span> <span class="hljs-string">foo/</span>
+- <span class="hljs-attr">e:</span> <span class="hljs-string">/</span></code></pre>
+            </div>
+            <h3 id="swimlanes">Swimlanes</h3>
+            <ul class="rules">
+                <li>Swimlanes are OPTIONAL</li>
+                <li>The swimlane is the text before the first <code>/</code> of the name. The rest is the element name, which MAY contain <code>/</code></li>
+                <li>Spaces around the swimlane and around the element name are ignored. An empty swimlane, as in <code>/RegisterUser</code>, means no swimlane</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code>- <span class="hljs-attr">t:</span> <span class="hljs-string">Customer/RegistrationForm</span>   <span class="hljs-comment"># Swimlane: Customer</span>
+- <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserRegistered</span>         <span class="hljs-comment"># Swimlane: User</span>
+- <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>                <span class="hljs-comment"># No swimlane</span>
+- <span class="hljs-attr">e:</span> <span class="hljs-string">Order/Line/Added</span>            <span class="hljs-comment"># Swimlane: Order, name: Line/Added</span>
+- <span class="hljs-attr">c:</span> <span class="hljs-string">User / Register</span>             <span class="hljs-comment"># Swimlane: User, name: Register</span></code></pre>
+            </div>
+            <h3 id="properties">Properties</h3>
+            <ul class="rules">
+                <li>The <code>props</code> value MUST be an object or empty (null value in YAML)</li>
+                <li>The structure of <code>props</code> is free-form. Consuming tools decide how to interpret it</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code>- <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+  <span class="hljs-attr">props:</span>
+    <span class="hljs-attr">email:</span> <span class="hljs-string">string</span>
+    <span class="hljs-attr">password:</span> <span class="hljs-string">string</span></code></pre>
+            </div>
+        </section>
+
+        <section id="slices">
+            <h2>Slices</h2>
+            <ul class="rules">
+                <li>A slice is a named sequence of elements representing a business scenario</li>
+                <li>A slice MAY be empty (null value in YAML)</li>
+                <li>A non-empty slice MUST be in either direct form or extended form</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># ✅ Valid: empty slices</span>
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">FooBar:</span>
+  <span class="hljs-attr">BarBaz:</span></code></pre>
+            </div>
+            <h3 id="direct-form">Direct Form</h3>
+            <ul class="rules">
+                <li>The direct form is a list of elements</li>
+                <li>SHOULD be used when a slice has no attached tests</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">UserRegistration:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Customer/RegistrationForm</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserRegistered</span>
+    - <span class="hljs-attr">v:</span> <span class="hljs-string">UserProfile</span></code></pre>
+            </div>
+            <h3 id="extended-form">Extended Form</h3>
+            <ul class="rules">
+                <li>The extended form is an object</li>
+                <li><code>steps</code> is REQUIRED but MAY be empty (null value in YAML)</li>
+                <li><code>tests</code> is OPTIONAL and MAY be empty (null value in YAML)</li>
+                <li>The extended form MUST NOT contain properties other than <code>steps</code> and <code>tests</code></li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">UserRegistration:</span>
+    <span class="hljs-attr">steps:</span>
+      - <span class="hljs-attr">t:</span> <span class="hljs-string">Customer/RegistrationForm</span>
+      - <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+      - <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserRegistered</span>
+    <span class="hljs-attr">tests:</span>
+      <span class="hljs-attr">EmailMustBeUnique:</span>
+        <span class="hljs-attr">given:</span>
+          - <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserRegistered</span>
+            <span class="hljs-attr">props:</span>
+              <span class="hljs-attr">email:</span> <span class="hljs-string">joe@example.com</span>
+        <span class="hljs-attr">when:</span>
+          - <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+            <span class="hljs-attr">props:</span>
+              <span class="hljs-attr">email:</span> <span class="hljs-string">joe@example.com</span>
+        <span class="hljs-attr">then:</span>
+          - <span class="hljs-attr">x:</span> <span class="hljs-string">EmailAlreadyInUse</span></code></pre>
+            </div>
+            <h3 id="multiple-slices">Multiple Slices</h3>
+            <ul class="rules">
+                <li>Multiple slices MAY be defined in the same document</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">UserRegistration:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Customer/RegistrationForm</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserRegistered</span>
+
+  <span class="hljs-attr">UserLogin:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Customer/LoginForm</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">AuthenticateUser</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserAuthenticated</span>
+    - <span class="hljs-attr">v:</span> <span class="hljs-string">Dashboard</span></code></pre>
+            </div>
+        </section>
+
+        <section id="tests">
+            <h2>Tests</h2>
+            <ul class="rules">
+                <li>Tests MUST be defined inside a slice using the extended form</li>
+                <li>Each test follows a Given-When-Then structure</li>
+            </ul>
+            <h3 id="test-structure">Test Structure</h3>
+            <ul class="rules">
+                <li><code>given</code>, <code>when</code>, and <code>then</code> are all OPTIONAL and MAY be empty (null value in YAML)</li>
+                <li>A test MAY be empty (null value in YAML)</li>
+                <li>If <code>given</code> is present and non-empty, its elements MUST be events or views</li>
+                <li>If <code>when</code> is present and non-empty, its elements MUST be commands</li>
+                <li>If <code>then</code> is present and non-empty, its elements MUST be events, views, or exceptions</li>
+                <li>A test MUST NOT contain properties other than <code>given</code>, <code>when</code>, and <code>then</code></li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-attr">tests:</span>
+  <span class="hljs-attr">EmailMustBeUnique:</span>
+    <span class="hljs-attr">given:</span>
+      - <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserRegistered</span>
+        <span class="hljs-attr">props:</span>
+          <span class="hljs-attr">email:</span> <span class="hljs-string">joe@example.com</span>
+    <span class="hljs-attr">when:</span>
+      - <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+        <span class="hljs-attr">props:</span>
+          <span class="hljs-attr">email:</span> <span class="hljs-string">joe@example.com</span>
+    <span class="hljs-attr">then:</span>
+      - <span class="hljs-attr">x:</span> <span class="hljs-string">EmailAlreadyInUse</span></code></pre>
+            </div>
+            <h3 id="multiple-tests">Multiple Tests</h3>
+            <ul class="rules">
+                <li>A slice MAY contain multiple named tests</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-attr">tests:</span>
+  <span class="hljs-attr">EmailMustBeUnique:</span>
+    <span class="hljs-attr">given:</span>
+      - <span class="hljs-attr">e:</span> <span class="hljs-string">UserRegistered</span>
+        <span class="hljs-attr">props:</span>
+          <span class="hljs-attr">email:</span> <span class="hljs-string">joe@example.com</span>
+    <span class="hljs-attr">when:</span>
+      - <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+        <span class="hljs-attr">props:</span>
+          <span class="hljs-attr">email:</span> <span class="hljs-string">joe@example.com</span>
+    <span class="hljs-attr">then:</span>
+      - <span class="hljs-attr">x:</span> <span class="hljs-string">EmailAlreadyInUse</span>
+
+  <span class="hljs-attr">PasswordMustBeStrong:</span>
+    <span class="hljs-attr">when:</span>
+      - <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+        <span class="hljs-attr">props:</span>
+          <span class="hljs-attr">password:</span> <span class="hljs-string">"123"</span>
+    <span class="hljs-attr">then:</span>
+      - <span class="hljs-attr">x:</span> <span class="hljs-string">PasswordTooWeak</span>
+
+  <span class="hljs-attr">TodoCompleteRegistrationFlow:</span></code></pre>
+            </div>
+        </section>
+
+        <section id="document-structure">
+            <h2>Document Structure</h2>
+            <ul class="rules">
+                <li>A file MAY contain any number of YAML documents, including none</li>
+                <li>Each document MUST independently conform to this specification</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code>---
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">UserRegistration:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Customer/RegistrationForm</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserRegistered</span>
+
+---
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">UserDeletion:</span>
+    <span class="hljs-attr">steps:</span>
+      - <span class="hljs-attr">t:</span> <span class="hljs-string">Admin/UserManagement</span>
+      - <span class="hljs-attr">c:</span> <span class="hljs-string">DeleteUser</span>
+      - <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserDeleted</span>
+    <span class="hljs-attr">tests:</span>
+      <span class="hljs-attr">CannotDeleteActiveUser:</span>
+        <span class="hljs-attr">given:</span>
+          - <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserAuthenticated</span>
+        <span class="hljs-attr">when:</span>
+          - <span class="hljs-attr">c:</span> <span class="hljs-string">DeleteUser</span>
+        <span class="hljs-attr">then:</span>
+          - <span class="hljs-attr">x:</span> <span class="hljs-string">UserCurrentlyActive</span></code></pre>
+            </div>
+        </section>
+
+        <section id="imports">
+            <h2>Imports</h2>
+            <p>A document MAY import other files. Each imported file adds its slices to the timeline of the document that imports it. Imports split a large model into several files, for example one file per part of the system.</p>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Term</th>
+                            <th>Definition</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Main document</td>
+                            <td>A YAML document of the file given to the tool. Each main document has its own import set.</td>
+                        </tr>
+                        <tr>
+                            <td>Import set</td>
+                            <td>The main document and every file it imports, directly or not.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># model.yaml</span>
+<span class="hljs-attr">imports:</span>
+  - <span class="hljs-string">parts/registration.yaml</span>
+  - <span class="hljs-string">parts/reporting.yaml</span>
+
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">Start registration:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Visitor/Landing page</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">StartRegistration</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Visitor/RegistrationStarted</span></code></pre>
+            </div>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># parts/registration.yaml</span>
+<span class="hljs-attr">imports:</span>
+  - <span class="hljs-string">../shared/errors.yaml</span>    <span class="hljs-comment"># relative to parts/</span>
+
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">Submit registration:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Visitor/Submit button</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">RegisterUser</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">User/UserRegistered</span>
+  <span class="hljs-attr">Confirm email:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Visitor/Confirmation link</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">ConfirmEmail</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">User/EmailConfirmed</span></code></pre>
+            </div>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># shared/errors.yaml</span>
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">Show submission errors:</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">UI/SubmissionRejected</span>
+    - <span class="hljs-attr">v:</span> <span class="hljs-string">FormErrors</span></code></pre>
+            </div>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># parts/reporting.yaml</span>
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">Registered users:</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">User/EmailConfirmed</span>
+    - <span class="hljs-attr">v:</span> <span class="hljs-string">RegisteredUsers</span></code></pre>
+            </div>
+            <p>The timeline of <code>model.yaml</code> is: <code>Start registration</code>, <code>Submit registration</code>, <code>Confirm email</code>, <code>Show submission errors</code>, <code>Registered users</code> (see <a href="#timeline-order" style="color: var(--violet-6);">Timeline Order</a>).</p>
+            <h3 id="the-imports-key">The <code>imports</code> Key</h3>
+            <ul class="rules">
+                <li>A document MAY contain an <code>imports</code> top-level key</li>
+                <li><code>imports</code> MUST be a list of strings, or empty (null value in YAML)</li>
+                <li>Each string is a file path</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># ❌ Invalid: a string, not a list</span>
+<span class="hljs-attr">imports:</span> <span class="hljs-string">shared/errors.yaml</span>
+
+<span class="hljs-comment"># ❌ Invalid: an object, not a string</span>
+<span class="hljs-attr">imports:</span>
+  - <span class="hljs-attr">path:</span> <span class="hljs-string">shared/errors.yaml</span></code></pre>
+            </div>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># model.yaml</span>
+<span class="hljs-attr">imports:</span>
+  - <span class="hljs-string">parts/registration.yaml</span>      <span class="hljs-comment"># its slices join this document only</span>
+
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">Start registration:</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">StartRegistration</span>
+---
+<span class="hljs-attr">slices:</span>                          <span class="hljs-comment"># this document imports nothing</span>
+  <span class="hljs-attr">Sign out:</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">SignOut</span></code></pre>
+            </div>
+            <h3 id="paths">Paths</h3>
+            <ul class="rules">
+                <li>A path is relative to the directory of the file that contains the <code>imports</code> key</li>
+                <li>The separator is <code>/</code></li>
+                <li>A path MUST NOT be empty, start with <code>/</code>, or contain <code>\</code> or <code>:</code></li>
+                <li>Tools MUST NOT add an extension to a path</li>
+                <li>A path SHOULD match the case of the file name</li>
+                <li>A path that names no file is an error</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># models/ui/registration.yaml</span>
+<span class="hljs-attr">imports:</span>
+  - <span class="hljs-string">../shared/errors.yaml</span>                <span class="hljs-comment"># ✅ relative to models/ui/</span>
+  - <span class="hljs-string">../../common/errors.yaml</span>             <span class="hljs-comment"># ✅</span>
+  - <span class="hljs-string">../shared/errors</span>                     <span class="hljs-comment"># ❌ no such file: the extension is missing</span>
+  - <span class="hljs-string">/home/me/shared/errors.yaml</span>          <span class="hljs-comment"># ❌ starts with /</span>
+  - <span class="hljs-string">C:/shared/errors.yaml</span>                <span class="hljs-comment"># ❌ contains :</span>
+  - <span class="hljs-string">https://example.com/errors.yaml</span>      <span class="hljs-comment"># ❌ contains :</span>
+  - <span class="hljs-string">..\shared\errors.yaml</span>                <span class="hljs-comment"># ❌ contains \</span>
+  - <span class="hljs-string">""</span>                                   <span class="hljs-comment"># ❌ empty path</span></code></pre>
+            </div>
+            <h3 id="imported-files">Imported Files</h3>
+            <ul class="rules">
+                <li>An import takes the whole content of a file</li>
+                <li>An imported file MUST NOT contain more than one YAML document</li>
+                <li>An imported file MUST conform to this specification on its own, as a main document</li>
+                <li>An import cycle is an error</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># a.yaml</span>
+<span class="hljs-attr">imports:</span>
+  - <span class="hljs-string">b.yaml</span>
+
+<span class="hljs-comment"># b.yaml</span>
+<span class="hljs-attr">imports:</span>
+  - <span class="hljs-string">a.yaml</span>       <span class="hljs-comment"># ❌ cycle: a.yaml -&gt; b.yaml -&gt; a.yaml</span></code></pre>
+            </div>
+            <h3 id="same-file-imported-twice">Same File Imported Twice</h3>
+            <ul class="rules">
+                <li>A file counts once in an import set, whether it appears twice in a list or is reached through two imports</li>
+                <li>Its slices take the place of its first appearance in the <a href="#timeline-order" style="color: var(--violet-6);">timeline order</a>. Later appearances have no effect</li>
+                <li>Two imports name the same file when their paths, joined to the directory of the file that lists them, are equal once <code>./</code>, <code>..</code> and doubled <code>/</code> are resolved</li>
+                <li><code>..</code> is resolved on the text of the path: it removes the previous segment, even when that segment is a symbolic link</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-attr">imports:</span>
+  - <span class="hljs-string">shared/errors.yaml</span>
+  - <span class="hljs-string">./shared/errors.yaml</span>      <span class="hljs-comment"># no effect: same file, already imported</span></code></pre>
+            </div>
+            <h3 id="timeline-order">Timeline Order</h3>
+            <ul class="rules">
+                <li>The local slices of a document come first</li>
+                <li>The slices of its imports follow, file by file, in the order of <code>imports</code></li>
+                <li>The rule applies at every level: the slices of an imported file are followed by those of its own imports, before the next file of the list</li>
+                <li>Within a file, the order of slices is kept</li>
+            </ul>
+            <h3 id="slice-names">Slice Names</h3>
+            <ul class="rules">
+                <li>A slice name MUST be defined only once in an import set</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># slices/a.yaml</span>
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">Confirm email:</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">ConfirmEmail</span>
+
+<span class="hljs-comment"># slices/b.yaml</span>
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">Confirm email:</span>   <span class="hljs-comment"># ❌ same name as in slices/a.yaml</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">ResendConfirmation</span></code></pre>
+            </div>
+            <h3 id="processing">Processing</h3>
+            <p>A tool MUST give the same result as processing a main document in this order:</p>
+            <ol>
+                <li>Parse the main document</li>
+                <li>Resolve the imports: read and parse each imported file, then resolve its own imports the same way</li>
+                <li>Assemble a single document: a <code>slices</code> key that holds all the slices, in the <a href="#timeline-order" style="color: var(--violet-6);">timeline order</a>, and no <code>imports</code> key. <code>slices</code> is empty when the import set has no slice</li>
+                <li>Validate the assembled document with the rest of this specification</li>
+            </ol>
+            <ul class="rules">
+                <li>The import set means exactly the same as the assembled document</li>
+                <li>Each imported file is parsed on its own. A YAML anchor defined in one file is not visible in another</li>
+                <li>A tool SHOULD report each error with the file and the line that cause it, not with a position in the assembled document</li>
+                <li>For an error in an imported file, a cycle, or a duplicate slice name, a tool SHOULD also show the chain of imports that leads to each file involved</li>
+            </ul>
+        </section>
+
+        <section id="comments">
+            <h2>Comments</h2>
+            <p>Like any YAML file, an Emlang file can hold comments.</p>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">OrderPlacement:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Customer/ProductPage</span>    <span class="hljs-comment"># User clicks "Buy Now"</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">PlaceOrder</span>              <span class="hljs-comment"># Validates inventory</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Order/OrderPlaced</span>       <span class="hljs-comment"># Core domain event</span></code></pre>
+            </div>
+        </section>
+
+        <section id="json-schema">
+            <h2>JSON Schema</h2>
+            <p>The JSON Schema of this version is <a href="schema-1.2.json" style="color: var(--violet-6);">schema-1.2.json</a>. It checks one file at a time. It does not check the rules that span several files, such as cycles of imports.</p>
+        </section>
+
+        <section id="versions">
+            <h2>Versions</h2>
+            <ul class="plain">
+                <li><a href="spec-1.1.html" style="color: var(--violet-6);">1.1</a>: adds imports, which split a model into several files.</li>
+                <li><a href="spec-1.0.html" style="color: var(--violet-6);">1.0</a>: first version.</li>
+            </ul>
+        </section>
+
+        </div><!-- .content-main -->
+        <aside class="toc-sidebar">
+            <div class="toc">
+                <h3>On this page</h3>
+                <ul>
+                    <li><a href="#overview">Overview</a></li>
+                    <li><a href="#elements">Elements</a></li>
+                    <li><a href="#slices">Slices</a></li>
+                    <li><a href="#tests">Tests</a></li>
+                    <li><a href="#document-structure">Document Structure</a></li>
+                    <li><a href="#imports">Imports</a></li>
+                    <li><a href="#comments">Comments</a></li>
+                    <li><a href="#json-schema">JSON Schema</a></li>
+                    <li><a href="#versions">Versions</a></li>
+                </ul>
+            </div>
+        </aside>
+        </div><!-- .content-layout -->
+    </div>
+
+    <footer>
+        <div class="container">
+            <p><strong>Emlang</strong> - Event Modeling Language</p>
+            <p><a href="https://github.com/emlang-project/emlang">GitHub: emlang-project/emlang</a></p>
+            <p>MIT License</p>
+        </div>
+    </footer>
+
+    <script>
+        function copyCode(btn) {
+            const wrapper = btn.parentElement;
+            const codeEl = wrapper.querySelector('code');
+            const text = codeEl.textContent.trim();
+            navigator.clipboard.writeText(text).then(() => {
+                btn.textContent = 'Copied!';
+                setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
