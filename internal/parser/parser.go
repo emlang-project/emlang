@@ -85,7 +85,7 @@ func parseDocument(root *yaml.Node, lead string, doc *ast.Document, subDoc *ast.
 		return nil
 	}
 
-	// A document holds slices or imports (the spec, Overview). An empty
+	// A document holds slices, imports or timelines (the spec, Overview). An empty
 	// document is a null scalar, not a mapping, and {} is a mapping
 	// without keys: both are rejected. yaml.v3 puts an empty document on
 	// the line after its ---, so the error gives the line of the ---.
@@ -130,6 +130,14 @@ func parseDocument(root *yaml.Node, lead string, doc *ast.Document, subDoc *ast.
 			}
 			subDoc.SliceOrder = sliceOrder
 
+		case "timelines":
+			found = true
+			timelines, err := parseTimelines(valueNode)
+			if err != nil {
+				return err
+			}
+			subDoc.Timelines = timelines
+
 		default:
 			return fmt.Errorf("unknown top-level key %q at line %d", keyNode.Value, keyNode.Line)
 		}
@@ -141,10 +149,53 @@ func parseDocument(root *yaml.Node, lead string, doc *ast.Document, subDoc *ast.
 	return nil
 }
 
-// errNoRootKey reports a document that is not a mapping with a slices or
-// an imports key.
+// errNoRootKey reports a document that is not a mapping with a slices, an
+// imports or a timelines key.
 func errNoRootKey(line int) error {
-	return fmt.Errorf("document at line %d must be a mapping with a slices or imports key", line)
+	return fmt.Errorf("document at line %d must be a mapping with a slices, imports or timelines key", line)
+}
+
+// parseTimelines parses the timelines key: a mapping of timeline names to
+// lists of slice names, or null (the spec, Timelines). A timeline is null
+// or a list. Whether the slices it names exist is checked by the loader,
+// since they may come from imported files.
+func parseTimelines(node *yaml.Node) ([]*ast.Timeline, error) {
+	if isNullNode(node) {
+		return nil, nil
+	}
+	if node.Kind != yaml.MappingNode {
+		return nil, fmt.Errorf("timelines must be a mapping at line %d", node.Line)
+	}
+
+	timelines := make([]*ast.Timeline, 0, len(node.Content)/2)
+	seen := map[string]int{}
+	for i := 0; i < len(node.Content); i += 2 {
+		keyNode := node.Content[i]
+		valueNode := node.Content[i+1]
+
+		// A timeline name is defined once in an import set (the spec,
+		// Timelines), and this file is part of it. yaml.v3 does not reject
+		// a repeated key in a node tree.
+		if first, ok := seen[keyNode.Value]; ok {
+			return nil, fmt.Errorf("timeline %q at line %d is already defined at line %d", keyNode.Value, keyNode.Line, first)
+		}
+		seen[keyNode.Value] = keyNode.Line
+
+		tl := &ast.Timeline{Name: keyNode.Value, Line: keyNode.Line, Column: keyNode.Column}
+		if !isNullNode(valueNode) {
+			if valueNode.Kind != yaml.SequenceNode {
+				return nil, fmt.Errorf("timeline %q must be a list of slice names at line %d", keyNode.Value, valueNode.Line)
+			}
+			for _, item := range valueNode.Content {
+				if item.Kind != yaml.ScalarNode || item.Tag != "!!str" {
+					return nil, fmt.Errorf("timeline %q: slice name must be a string at line %d", keyNode.Value, item.Line)
+				}
+				tl.Slices = append(tl.Slices, &ast.SliceRef{Name: item.Value, Line: item.Line, Column: item.Column})
+			}
+		}
+		timelines = append(timelines, tl)
+	}
+	return timelines, nil
 }
 
 // parseImports parses the imports key: a list of strings, or null
