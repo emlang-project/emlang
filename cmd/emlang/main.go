@@ -20,7 +20,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-const specVersion = "1.1"
+const specVersion = "1.2"
 
 func main() {
 	args, configPath := extractConfigFlag(os.Args[1:])
@@ -260,6 +260,14 @@ func printDocument(doc *ast.Document) {
 		for _, name := range sd.SliceOrder {
 			fmt.Println()
 			printSlice(name, sd.Slices[name])
+		}
+		for _, tl := range sd.Timelines {
+			fmt.Println()
+			fmt.Printf("Timeline: %s\n", tl.Name)
+			fmt.Printf("  %d slice(s)\n", len(tl.Slices))
+			for _, ref := range tl.Slices {
+				fmt.Printf("    %s\n", ref.Name)
+			}
 		}
 	}
 }
