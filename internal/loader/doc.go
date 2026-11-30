@@ -12,7 +12,7 @@
 // Each YAML document of the main file has its own import set (the spec,
 // Imported Files). The import set is walked depth first: the local slices
 // of a file come first, then, for each path in order, the slices of that
-// file followed by those of its own imports (Timeline Order). A file
+// file followed by those of its own imports (Slice Order). A file
 // already in the set is skipped, so it takes the place of its first
 // appearance (Same File Imported Twice). A file that is still on the walk
 // path when it is reached again closes a cycle, which is an error
@@ -30,6 +30,15 @@
 // diagram --serve watches it. A slice name is defined once in an import
 // set (Slice Names). The comment above an imported document is not kept:
 // its slices join a document that has its own comment.
+//
+// The timelines of every file join the same YAML document, in the same
+// order as the slices, and a timeline name is defined once in an import
+// set (Timelines). A timeline names only slices of its own file and of
+// the files that file imports, directly or not, so that each file stays
+// valid on its own. The walk skips a file it has already read, so that
+// scope is computed after the walk, from the imports of each file. A
+// slice out of scope is a KindParse error: the file that names it is not
+// a valid document.
 //
 // On the OS file system, the loader reads only regular files of at most
 // MaxFileSize bytes. A path with enough .. names any file, and the model
