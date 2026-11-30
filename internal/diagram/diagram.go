@@ -159,8 +159,9 @@ func computeLayout(slices []*ast.Slice, order laneOrder) *layout {
 // timeline is one grid of the diagram: a named timeline, or the implicit
 // timeline, which has no name.
 type timeline struct {
-	name   string
-	slices []*ast.Slice
+	name    string
+	comment string
+	slices  []*ast.Slice
 }
 
 // placeholder stands for the single empty column of an empty timeline,
@@ -178,7 +179,7 @@ func timelines(sd *ast.SubDoc) []timeline {
 	var result []timeline
 	named := map[string]bool{}
 	for _, tl := range sd.Timelines {
-		t := timeline{name: tl.Name}
+		t := timeline{name: tl.Name, comment: tl.Comment}
 		for _, ref := range tl.Slices {
 			if slice, ok := sd.Slices[ref.Name]; ok {
 				t.slices = append(t.slices, slice)
@@ -228,6 +229,7 @@ type documentData struct {
 type timelineData struct {
 	ChildIndex   int
 	Name         string
+	Comment      template.HTML
 	TotalColumns int
 	HasSwimlanes bool
 	SliceColumns []sliceColumnData
@@ -343,6 +345,11 @@ func (g *Generator) buildDiagramData(doc *ast.Document) (diagramData, error) {
 func buildTimelineData(prefix string, tl timeline, order laneOrder) (timelineData, error) {
 	l := computeLayout(tl.slices, order)
 
+	comment, err := renderComment(tl.comment)
+	if err != nil {
+		return timelineData{}, err
+	}
+
 	// Slice columns for CSS
 	var cols []sliceColumnData
 	first := 1
@@ -413,6 +420,7 @@ func buildTimelineData(prefix string, tl timeline, order laneOrder) (timelineDat
 
 	return timelineData{
 		Name:         tl.name,
+		Comment:      comment,
 		TotalColumns: l.totalColumns,
 		HasSwimlanes: l.hasSwimlanes,
 		SliceColumns: cols,

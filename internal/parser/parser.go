@@ -181,7 +181,12 @@ func parseTimelines(node *yaml.Node) ([]*ast.Timeline, error) {
 		}
 		seen[keyNode.Value] = keyNode.Line
 
-		tl := &ast.Timeline{Name: keyNode.Value, Line: keyNode.Line, Column: keyNode.Column}
+		tl := &ast.Timeline{
+			Name:    keyNode.Value,
+			Comment: commentText(keyNode.HeadComment),
+			Line:    keyNode.Line,
+			Column:  keyNode.Column,
+		}
 		if !isNullNode(valueNode) {
 			if valueNode.Kind != yaml.SequenceNode {
 				return nil, fmt.Errorf("timeline %q must be a list of slice names at line %d", keyNode.Value, valueNode.Line)

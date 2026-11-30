@@ -5,7 +5,7 @@
 // source order of keys and the line and column of each element, which
 // error messages and lint issues report.
 //
-// The comment block above a document, a slice or a test is kept in the
+// The comment block above a document, a timeline, a slice or a test is kept in the
 // Comment field of its node, without the leading '#'. yaml.v3 attaches a
 // document's comment to its first key or, when a blank line follows it,
 // to the head of the document node for the first document and to the foot
