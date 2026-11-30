@@ -5,7 +5,24 @@ type SubDoc struct {
 	Imports    []*Import         // paths listed under imports, in source order
 	Slices     map[string]*Slice // slices in this sub-document
 	SliceOrder []string          // insertion order of slice names
+	Timelines  []*Timeline       // timelines in this sub-document, in order
 	Comment    string            // comment above the document, without '#'
+}
+
+// Timeline is a named list of slices, from the timelines key.
+type Timeline struct {
+	Name   string
+	Slices []*SliceRef // slices named by the timeline, in order; a name may repeat
+	File   string      // file that defines the timeline, set by the loader
+	Line   int         // source line of the timeline name (1-based)
+	Column int         // source column of the timeline name (1-based)
+}
+
+// SliceRef is a slice name listed in a timeline.
+type SliceRef struct {
+	Name   string
+	Line   int // source line (1-based)
+	Column int // source column (1-based)
 }
 
 // Import is one path listed under the imports key of a document.

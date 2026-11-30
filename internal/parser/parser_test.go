@@ -1181,10 +1181,10 @@ func TestParseError_NoRootKey(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"empty mapping", "{}\n", "document at line 1 must be a mapping with a slices or imports key"},
-		{"empty document", "slices:\n---\n", "document at line 2 must be a mapping with a slices or imports key"},
-		{"null document", "---\n", "document at line 1 must be a mapping with a slices or imports key"},
-		{"list", "- a\n", "document at line 1 must be a mapping with a slices or imports key"},
+		{"empty mapping", "{}\n", "document at line 1 must be a mapping with a slices, imports or timelines key"},
+		{"empty document", "slices:\n---\n", "document at line 2 must be a mapping with a slices, imports or timelines key"},
+		{"null document", "---\n", "document at line 1 must be a mapping with a slices, imports or timelines key"},
+		{"list", "- a\n", "document at line 1 must be a mapping with a slices, imports or timelines key"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -1206,5 +1206,89 @@ func TestParseCommentsOnlyFile(t *testing.T) {
 	}
 	if len(doc.SubDocs) != 0 {
 		t.Errorf("expected no document, got %d", len(doc.SubDocs))
+	}
+}
+
+func TestParseTimelines(t *testing.T) {
+	input := `slices:
+  A:
+    - c: A
+  B:
+    - c: B
+timelines:
+  Happy path:
+    - A
+    - B
+    - A
+  Placeholder:
+`
+	doc, err := Parse(strings.NewReader(input))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	tls := doc.SubDocs[0].Timelines
+	if len(tls) != 2 {
+		t.Fatalf("expected 2 timelines, got %d", len(tls))
+	}
+	if tls[0].Name != "Happy path" || tls[0].Line != 7 || tls[0].Column != 3 {
+		t.Errorf("first timeline = %q at %d:%d", tls[0].Name, tls[0].Line, tls[0].Column)
+	}
+	var names []string
+	for _, ref := range tls[0].Slices {
+		names = append(names, ref.Name)
+	}
+	if got := strings.Join(names, ","); got != "A,B,A" {
+		t.Errorf("slices of the first timeline = %s, want A,B,A", got)
+	}
+	if ref := tls[0].Slices[1]; ref.Line != 9 || ref.Column != 7 {
+		t.Errorf("slice ref B at %d:%d, want 9:7", ref.Line, ref.Column)
+	}
+	if tls[1].Name != "Placeholder" || len(tls[1].Slices) != 0 {
+		t.Errorf("second timeline = %q with %d slices", tls[1].Name, len(tls[1].Slices))
+	}
+}
+
+func TestParseTimelinesOnly(t *testing.T) {
+	doc, err := Parse(strings.NewReader("timelines:\n  Late return:\n"))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(doc.SubDocs[0].Timelines) != 1 {
+		t.Fatalf("expected 1 timeline")
+	}
+}
+
+func TestParseTimelinesNull(t *testing.T) {
+	doc, err := Parse(strings.NewReader("slices:\n  A:\ntimelines:\n"))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(doc.SubDocs[0].Timelines) != 0 {
+		t.Fatalf("expected no timeline")
+	}
+}
+
+func TestParseTimelinesErrors(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{"list", "timelines:\n  - A\n", "timelines must be a mapping at line 2"},
+		{"scalar timeline", "timelines:\n  T: A\n", `timeline "T" must be a list of slice names at line 2`},
+		{"object item", "timelines:\n  T:\n    - a: 1\n", `timeline "T": slice name must be a string at line 3`},
+		{"number item", "timelines:\n  T:\n    - 12\n", `timeline "T": slice name must be a string at line 3`},
+		{"defined twice", "timelines:\n  T:\n  T:\n", `timeline "T" at line 3 is already defined at line 2`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := Parse(strings.NewReader(tt.input))
+			if err == nil {
+				t.Fatalf("expected error")
+			}
+			if err.Error() != tt.want {
+				t.Errorf("error = %q, want %q", err.Error(), tt.want)
+			}
+		})
 	}
 }

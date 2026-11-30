@@ -20,4 +20,9 @@
 // form of each path checked (the spec, The imports Key and Paths). Parse reads
 // a single source and never opens the files it lists: the loader package
 // resolves them.
+//
+// The timelines key is read into SubDoc.Timelines, with the slice names of
+// each timeline as written. The parser rejects a timeline name defined
+// twice in a document, but does not check that the slices exist: a
+// timeline may name slices of imported files, so the loader checks them.
 package parser
