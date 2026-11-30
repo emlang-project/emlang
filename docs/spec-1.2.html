@@ -40,9 +40,9 @@
             <p>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in <a href="https://www.rfc-editor.org/rfc/rfc2119" style="color: var(--violet-6);">RFC 2119</a>.</p>
             <ul class="rules">
                 <li>An Emlang file MUST be a valid YAML file</li>
-                <li>Each YAML document MUST contain a <code>slices</code> top-level key, unless it contains an <code>imports</code> key</li>
+                <li>Each YAML document MUST contain at least one of the top-level keys <code>slices</code>, <code>imports</code> and <code>timelines</code></li>
                 <li><code>slices</code> MAY be empty (null value in YAML)</li>
-                <li>The root object MUST NOT contain properties other than <code>slices</code> and <code>imports</code> (see <a href="#imports" style="color: var(--violet-6);">Imports</a>)</li>
+                <li>The root object MUST NOT contain properties other than <code>slices</code>, <code>imports</code> and <code>timelines</code> (see <a href="#imports" style="color: var(--violet-6);">Imports</a> and <a href="#timelines" style="color: var(--violet-6);">Timelines</a>)</li>
             </ul>
             <div class="code-wrapper">
                 <button class="copy-btn" onclick="copyCode(this)">Copy</button>
@@ -335,7 +335,7 @@
 
         <section id="imports">
             <h2>Imports</h2>
-            <p>A document MAY import other files. Each imported file adds its slices to the timeline of the document that imports it. Imports split a large model into several files, for example one file per part of the system.</p>
+            <p>A document MAY import other files. Each imported file adds its slices and its timelines to the document that imports it. Imports split a large model into several files, for example one file per part of the system.</p>
             <div class="table-wrapper">
                 <table>
                     <thead>
@@ -401,7 +401,7 @@
     - <span class="hljs-attr">e:</span> <span class="hljs-string">User/EmailConfirmed</span>
     - <span class="hljs-attr">v:</span> <span class="hljs-string">RegisteredUsers</span></code></pre>
             </div>
-            <p>The timeline of <code>model.yaml</code> is: <code>Start registration</code>, <code>Submit registration</code>, <code>Confirm email</code>, <code>Show submission errors</code>, <code>Registered users</code> (see <a href="#timeline-order" style="color: var(--violet-6);">Timeline Order</a>).</p>
+            <p>The slices of <code>model.yaml</code> are, in order: <code>Start registration</code>, <code>Submit registration</code>, <code>Confirm email</code>, <code>Show submission errors</code>, <code>Registered users</code> (see <a href="#slice-order" style="color: var(--violet-6);">Slice Order</a>).</p>
             <h3 id="the-imports-key">The <code>imports</code> Key</h3>
             <ul class="rules">
                 <li>A document MAY contain an <code>imports</code> top-level key</li>
@@ -473,7 +473,7 @@
             <h3 id="same-file-imported-twice">Same File Imported Twice</h3>
             <ul class="rules">
                 <li>A file counts once in an import set, whether it appears twice in a list or is reached through two imports</li>
-                <li>Its slices take the place of its first appearance in the <a href="#timeline-order" style="color: var(--violet-6);">timeline order</a>. Later appearances have no effect</li>
+                <li>Its slices and its timelines take the place of its first appearance in the <a href="#slice-order" style="color: var(--violet-6);">slice order</a>. Later appearances have no effect</li>
                 <li>Two imports name the same file when their paths, joined to the directory of the file that lists them, are equal once <code>./</code>, <code>..</code> and doubled <code>/</code> are resolved</li>
                 <li><code>..</code> is resolved on the text of the path: it removes the previous segment, even when that segment is a symbolic link</li>
             </ul>
@@ -483,7 +483,7 @@
   - <span class="hljs-string">shared/errors.yaml</span>
   - <span class="hljs-string">./shared/errors.yaml</span>      <span class="hljs-comment"># no effect: same file, already imported</span></code></pre>
             </div>
-            <h3 id="timeline-order">Timeline Order</h3>
+            <h3 id="slice-order">Slice Order</h3>
             <ul class="rules">
                 <li>The local slices of a document come first</li>
                 <li>The slices of its imports follow, file by file, in the order of <code>imports</code></li>
@@ -511,15 +511,77 @@
             <ol>
                 <li>Parse the main document</li>
                 <li>Resolve the imports: read and parse each imported file, then resolve its own imports the same way</li>
-                <li>Assemble a single document: a <code>slices</code> key that holds all the slices, in the <a href="#timeline-order" style="color: var(--violet-6);">timeline order</a>, and no <code>imports</code> key. <code>slices</code> is empty when the import set has no slice</li>
+                <li>Assemble a single document: a <code>slices</code> key that holds all the slices, in the <a href="#slice-order" style="color: var(--violet-6);">slice order</a>, a <code>timelines</code> key that holds all the timelines (see <a href="#timelines" style="color: var(--violet-6);">Timelines</a>), and no <code>imports</code> key. <code>slices</code> is empty when the import set has no slice, and <code>timelines</code> is empty when it has no timeline</li>
                 <li>Validate the assembled document with the rest of this specification</li>
             </ol>
             <ul class="rules">
                 <li>The import set means exactly the same as the assembled document</li>
                 <li>Each imported file is parsed on its own. A YAML anchor defined in one file is not visible in another</li>
                 <li>A tool SHOULD report each error with the file and the line that cause it, not with a position in the assembled document</li>
-                <li>For an error in an imported file, a cycle, or a duplicate slice name, a tool SHOULD also show the chain of imports that leads to each file involved</li>
+                <li>For an error in an imported file, a cycle, or a duplicate slice or timeline name, a tool SHOULD also show the chain of imports that leads to each file involved</li>
             </ul>
+        </section>
+
+        <section id="timelines">
+            <h2>Timelines</h2>
+            <p>A timeline is a named sequence of slices. Several timelines show several paths through the same slices.</p>
+            <ul class="rules">
+                <li><code>timelines</code> MUST be a mapping, or empty (null value in YAML)</li>
+                <li>An empty <code>timelines</code> means the same as no <code>timelines</code> key</li>
+                <li>Each key of <code>timelines</code> is the name of a timeline</li>
+                <li>The value of a timeline MUST be a list of slice names, or empty (null value in YAML)</li>
+                <li>A timeline MAY name the same slice more than once</li>
+                <li>Several timelines MAY name the same slice</li>
+                <li>A timeline MUST name only slices of its own file or of the files that file imports, directly or not</li>
+                <li>A timeline name MUST be defined only once in an <a href="#imports" style="color: var(--violet-6);">import set</a></li>
+                <li>Timelines are ordered like slices (see <a href="#slice-order" style="color: var(--violet-6);">Slice Order</a>)</li>
+                <li>The slices that no timeline names form the implicit timeline, in slice order</li>
+            </ul>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">Browse catalog:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Member/Catalog</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">SearchBooks</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Search/BooksSearched</span>
+  <span class="hljs-attr">Borrow book:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Member/Catalog</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">BorrowBook</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Loan/BookBorrowed</span>
+  <span class="hljs-attr">Return book:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Member/MyLoans</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">ReturnBook</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Loan/BookReturned</span>
+  <span class="hljs-attr">Send reminder:</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Loan/LoanOverdue</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">SendReminder</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Loan/ReminderSent</span>
+  <span class="hljs-attr">Rate book:</span>                 <span class="hljs-comment"># named by no timeline: in the implicit timeline</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">RateBook</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Rating/BookRated</span>
+
+<span class="hljs-attr">timelines:</span>
+  <span class="hljs-attr">Happy path:</span>
+    - <span class="hljs-string">Browse catalog</span>
+    - <span class="hljs-string">Borrow book</span>
+    - <span class="hljs-string">Return book</span>
+  <span class="hljs-attr">Late return:</span>
+    - <span class="hljs-string">Browse catalog</span>
+    - <span class="hljs-string">Borrow book</span>
+    - <span class="hljs-string">Send reminder</span></code></pre>
+            </div>
+            <div class="code-wrapper">
+                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                <pre><code><span class="hljs-comment"># shared/catalog.yaml</span>
+<span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">Browse catalog:</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">SearchBooks</span>
+
+<span class="hljs-comment"># routes.yaml</span>
+<span class="hljs-attr">timelines:</span>
+  <span class="hljs-attr">Happy path:</span>
+    - <span class="hljs-string">Browse catalog</span>             <span class="hljs-comment"># ❌ routes.yaml does not import shared/catalog.yaml</span></code></pre>
+            </div>
         </section>
 
         <section id="comments">
@@ -543,6 +605,7 @@
         <section id="versions">
             <h2>Versions</h2>
             <ul class="plain">
+                <li><strong>1.2</strong>: adds timelines, which show several paths through the same slices.</li>
                 <li><a href="spec-1.1.html" style="color: var(--violet-6);">1.1</a>: adds imports, which split a model into several files.</li>
                 <li><a href="spec-1.0.html" style="color: var(--violet-6);">1.0</a>: first version.</li>
             </ul>
@@ -559,6 +622,7 @@
                     <li><a href="#tests">Tests</a></li>
                     <li><a href="#document-structure">Document Structure</a></li>
                     <li><a href="#imports">Imports</a></li>
+                    <li><a href="#timelines">Timelines</a></li>
                     <li><a href="#comments">Comments</a></li>
                     <li><a href="#json-schema">JSON Schema</a></li>
                     <li><a href="#versions">Versions</a></li>

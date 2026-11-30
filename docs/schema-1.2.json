@@ -10,11 +10,15 @@
     },
     "slices": {
       "$ref": "#/$defs/slices"
+    },
+    "timelines": {
+      "$ref": "#/$defs/timelines"
     }
   },
   "anyOf": [
     { "required": ["slices"] },
-    { "required": ["imports"] }
+    { "required": ["imports"] },
+    { "required": ["timelines"] }
   ],
   "additionalProperties": false,
   "$defs": {
@@ -35,6 +39,28 @@
       "type": "string",
       "minLength": 1,
       "pattern": "^(?!/)[^\\\\:]*$"
+    },
+    "timelines": {
+      "description": "Named timelines",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/timeline"
+          }
+        }
+      ]
+    },
+    "timeline": {
+      "description": "Names of the slices of a timeline, in order",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      ]
     },
     "slices": {
       "description": "Named slices",
