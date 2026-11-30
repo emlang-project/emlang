@@ -51,92 +51,156 @@ func documentID(hash string, idx int) string {
 	return fmt.Sprintf("emlang-document-%s-%d", hash, idx)
 }
 
-// layout holds precomputed layout info for a subdocument.
+// layout holds precomputed layout info for one timeline.
 type layout struct {
-	sliceOrder    []string
-	sliceWidths   map[string]int // number of elements per slice
-	totalColumns  int            // (1 swimlane if any) + sum of widths
-	sliceStartCol map[string]int // grid-column start for each slice's div
-	triggerLanes  []string       // unique swimlanes for triggers, in order
-	eventLanes    []string       // unique swimlanes for events/exceptions, in order
-	hasSwimlanes  bool           // true if any element has a swimlane
-	hasMainRow    bool           // true if any element is a command or view
+	slices        []*ast.Slice // slices of the timeline, in order; a slice may repeat
+	sliceWidths   []int        // number of elements per slice
+	totalColumns  int          // (1 swimlane if any) + sum of widths
+	sliceStartCol []int        // grid-column start for each slice's div
+	triggerLanes  []string     // swimlanes of the timeline's triggers, in document order
+	eventLanes    []string     // swimlanes of the timeline's events/exceptions, in document order
+	hasSwimlanes  bool         // true if any element has a swimlane
+	hasMainRow    bool         // true if any element is a command or view
 }
 
-func computeLayout(sd *ast.SubDoc) *layout {
+// laneOrder is the order of the swimlanes of a subdocument. A swimlane
+// takes its place at its first appearance, following the slices in
+// document order, then their steps. Triggers and events each have their
+// own order. Every timeline keeps this order, so the swimlanes come in the
+// same order from one timeline to the next.
+type laneOrder struct {
+	trigger []string
+	event   []string
+}
+
+func documentLanes(sd *ast.SubDoc) laneOrder {
+	var o laneOrder
+	triggerSeen := map[string]bool{}
+	eventSeen := map[string]bool{}
+	for _, name := range sd.SliceOrder {
+		for _, elem := range sd.Slices[name].Elements {
+			switch elem.Type {
+			case ast.ElementTrigger:
+				if !triggerSeen[elem.Swimlane] {
+					triggerSeen[elem.Swimlane] = true
+					o.trigger = append(o.trigger, elem.Swimlane)
+				}
+			case ast.ElementEvent, ast.ElementException:
+				if !eventSeen[elem.Swimlane] {
+					eventSeen[elem.Swimlane] = true
+					o.event = append(o.event, elem.Swimlane)
+				}
+			}
+		}
+	}
+	return o
+}
+
+// computeLayout lays out the slices of one timeline. A timeline shows
+// only the swimlanes its slices use, in the order of the document.
+func computeLayout(slices []*ast.Slice, order laneOrder) *layout {
 	l := &layout{
-		sliceOrder:    sd.SliceOrder,
-		sliceWidths:   make(map[string]int),
-		sliceStartCol: make(map[string]int),
+		slices:        slices,
+		sliceWidths:   make([]int, len(slices)),
+		sliceStartCol: make([]int, len(slices)),
 	}
 
 	totalWidth := 0
-	for _, name := range sd.SliceOrder {
-		slice := sd.Slices[name]
+	triggerUsed := map[string]bool{}
+	eventUsed := map[string]bool{}
+	for i, slice := range slices {
 		w := len(slice.Elements)
 		if w == 0 {
 			w = 1
 		}
-		l.sliceWidths[name] = w
+		l.sliceWidths[i] = w
 		totalWidth += w
-	}
 
-	// Collect unique swimlanes by order of appearance
-	triggerSeen := map[string]bool{}
-	eventSeen := map[string]bool{}
-	for _, name := range sd.SliceOrder {
-		slice := sd.Slices[name]
 		for _, elem := range slice.Elements {
 			if elem.Swimlane != "" {
 				l.hasSwimlanes = true
 			}
 			switch elem.Type {
 			case ast.ElementTrigger:
-				lane := elem.Swimlane
-				if !triggerSeen[lane] {
-					triggerSeen[lane] = true
-					l.triggerLanes = append(l.triggerLanes, lane)
-				}
+				triggerUsed[elem.Swimlane] = true
 			case ast.ElementCommand, ast.ElementView:
 				l.hasMainRow = true
 			case ast.ElementEvent, ast.ElementException:
-				lane := elem.Swimlane
-				if !eventSeen[lane] {
-					eventSeen[lane] = true
-					l.eventLanes = append(l.eventLanes, lane)
-				}
+				eventUsed[elem.Swimlane] = true
 			}
+		}
+	}
+	for _, lane := range order.trigger {
+		if triggerUsed[lane] {
+			l.triggerLanes = append(l.triggerLanes, lane)
+		}
+	}
+	for _, lane := range order.event {
+		if eventUsed[lane] {
+			l.eventLanes = append(l.eventLanes, lane)
 		}
 	}
 
 	// Swimlane column only when swimlanes are present
+	col := 1
+	l.totalColumns = totalWidth
 	if l.hasSwimlanes {
+		col = 2
 		l.totalColumns = 1 + totalWidth
-		col := 2
-		for _, name := range sd.SliceOrder {
-			l.sliceStartCol[name] = col
-			col += l.sliceWidths[name]
-		}
-	} else {
-		l.totalColumns = totalWidth
-		col := 1
-		for _, name := range sd.SliceOrder {
-			l.sliceStartCol[name] = col
-			col += l.sliceWidths[name]
-		}
+	}
+	for i := range slices {
+		l.sliceStartCol[i] = col
+		col += l.sliceWidths[i]
 	}
 
 	return l
 }
 
-// elementIndex returns the 1-based position of an element within its slice.
-func elementIndex(slice *ast.Slice, elem *ast.Element) int {
-	for i, e := range slice.Elements {
-		if e == elem {
-			return i + 1
+// timeline is one grid of the diagram: a named timeline, or the implicit
+// timeline, which has no name.
+type timeline struct {
+	name   string
+	slices []*ast.Slice
+}
+
+// placeholder stands for the single empty column of an empty timeline,
+// drawn like an empty slice but without a name.
+var placeholder = &ast.Slice{}
+
+// timelines returns the grids of a subdocument, top to bottom: its
+// timelines in order, then the implicit timeline, which holds the slices
+// no timeline names (the spec, Timelines). The implicit timeline is left
+// out when it is empty, unless the subdocument has no timeline: it is
+// then the only grid, drawn even without slices. A name that is not a
+// slice of sd is skipped; the loader rejects it, but the generator also
+// draws documents read by the parser alone.
+func timelines(sd *ast.SubDoc) []timeline {
+	var result []timeline
+	named := map[string]bool{}
+	for _, tl := range sd.Timelines {
+		t := timeline{name: tl.Name}
+		for _, ref := range tl.Slices {
+			if slice, ok := sd.Slices[ref.Name]; ok {
+				t.slices = append(t.slices, slice)
+				named[ref.Name] = true
+			}
+		}
+		if len(t.slices) == 0 {
+			t.slices = []*ast.Slice{placeholder}
+		}
+		result = append(result, t)
+	}
+
+	var implicit []*ast.Slice
+	for _, name := range sd.SliceOrder {
+		if !named[name] {
+			implicit = append(implicit, sd.Slices[name])
 		}
 	}
-	return 1
+	if len(implicit) > 0 || len(sd.Timelines) == 0 {
+		result = append(result, timeline{slices: implicit})
+	}
+	return result
 }
 
 // --- Template data structures ---
@@ -151,9 +215,19 @@ type cssOverride struct {
 	Value template.CSS
 }
 
+// documentData is one YAML document: its comment, then its timelines.
 type documentData struct {
-	ID           string
-	Comment      template.HTML
+	ID        string
+	Comment   template.HTML
+	Timelines []timelineData
+}
+
+// timelineData is one timeline: its name, if any, above its grid.
+// ChildIndex is its position among the children of the document, which
+// the CSS of its grid selects it by.
+type timelineData struct {
+	ChildIndex   int
+	Name         string
 	TotalColumns int
 	HasSwimlanes bool
 	SliceColumns []sliceColumnData
@@ -237,9 +311,25 @@ func (g *Generator) buildDiagramData(doc *ast.Document) (diagramData, error) {
 
 	var docs []documentData
 	for i, sd := range doc.SubDocs {
-		d, err := buildDocumentData(hash, i, sd)
+		comment, err := renderComment(sd.Comment)
 		if err != nil {
 			return diagramData{}, err
+		}
+		d := documentData{ID: documentID(hash, i), Comment: comment}
+		first := 1
+		if comment != "" {
+			first = 2
+		}
+		order := documentLanes(sd)
+		for k, tl := range timelines(sd) {
+			// Anchor names start with the document id and the position of
+			// the timeline, so they are unique on the page.
+			t, err := buildTimelineData(fmt.Sprintf("%s-%d", d.ID, k+1), tl, order)
+			if err != nil {
+				return diagramData{}, err
+			}
+			t.ChildIndex = first + k
+			d.Timelines = append(d.Timelines, t)
 		}
 		docs = append(docs, d)
 	}
@@ -250,112 +340,107 @@ func (g *Generator) buildDiagramData(doc *ast.Document) (diagramData, error) {
 	}, nil
 }
 
-func buildDocumentData(hash string, idx int, sd *ast.SubDoc) (documentData, error) {
-	l := computeLayout(sd)
+func buildTimelineData(prefix string, tl timeline, order laneOrder) (timelineData, error) {
+	l := computeLayout(tl.slices, order)
 
 	// Slice columns for CSS
 	var cols []sliceColumnData
+	first := 1
 	if l.hasSwimlanes {
 		cols = append(cols, sliceColumnData{ChildIndex: 1, StartCol: 1, Span: 1})
-		for i, name := range sd.SliceOrder {
-			cols = append(cols, sliceColumnData{
-				ChildIndex: i + 2,
-				StartCol:   l.sliceStartCol[name],
-				Span:       l.sliceWidths[name],
-			})
-		}
-	} else {
-		for i, name := range sd.SliceOrder {
-			cols = append(cols, sliceColumnData{
-				ChildIndex: i + 1,
-				StartCol:   l.sliceStartCol[name],
-				Span:       l.sliceWidths[name],
-			})
-		}
+		first = 2
+	}
+	for i := range l.slices {
+		cols = append(cols, sliceColumnData{
+			ChildIndex: i + first,
+			StartCol:   l.sliceStartCol[i],
+			Span:       l.sliceWidths[i],
+		})
 	}
 
 	// Slice names
 	var names []sliceNameData
-	for _, name := range l.sliceOrder {
-		displayName := name
+	for _, slice := range l.slices {
+		if slice == placeholder {
+			names = append(names, sliceNameData{})
+			continue
+		}
+		displayName := slice.Name
 		if displayName == "" {
 			displayName = "(anonymous)"
 		}
-		comment, err := renderComment(sd.Slices[name].Comment)
+		comment, err := renderComment(slice.Comment)
 		if err != nil {
-			return documentData{}, err
+			return timelineData{}, err
 		}
 		names = append(names, sliceNameData{DisplayName: displayName, Comment: comment})
 	}
 
-	docID := documentID(hash, idx)
-	anchors := elementAnchors(docID, sd)
+	anchors := elementAnchors(prefix, l)
 
 	// Rows
 	var rows []rowData
 
 	// Trigger rows (one per swimlane)
 	for _, lane := range l.triggerLanes {
-		rows = append(rows, buildElementRow(l, sd, anchors, "emlang-row-triggers", lane, func(e *ast.Element) bool {
+		rows = append(rows, buildElementRow(l, anchors, "emlang-row-triggers", lane, func(e *ast.Element) bool {
 			return e.Type == ast.ElementTrigger && e.Swimlane == lane
 		}))
 	}
 
 	// Main row (commands + views)
 	if l.hasMainRow {
-		rows = append(rows, buildElementRow(l, sd, anchors, "emlang-row-main", "", func(e *ast.Element) bool {
+		rows = append(rows, buildElementRow(l, anchors, "emlang-row-main", "", func(e *ast.Element) bool {
 			return e.Type == ast.ElementCommand || e.Type == ast.ElementView
 		}))
 	}
 
 	// Event rows (one per swimlane)
 	for _, lane := range l.eventLanes {
-		rows = append(rows, buildElementRow(l, sd, anchors, "emlang-row-events", lane, func(e *ast.Element) bool {
+		rows = append(rows, buildElementRow(l, anchors, "emlang-row-events", lane, func(e *ast.Element) bool {
 			return (e.Type == ast.ElementEvent || e.Type == ast.ElementException) && e.Swimlane == lane
 		}))
 	}
 
 	// Tests row
-	if hasTests(sd) {
-		row, err := buildTestsRow(l, sd)
+	if hasTests(l.slices) {
+		row, err := buildTestsRow(l)
 		if err != nil {
-			return documentData{}, err
+			return timelineData{}, err
 		}
 		rows = append(rows, row)
 	}
 
-	comment, err := renderComment(sd.Comment)
-	if err != nil {
-		return documentData{}, err
-	}
-
-	return documentData{
-		ID:           docID,
-		Comment:      comment,
+	return timelineData{
+		Name:         tl.name,
 		TotalColumns: l.totalColumns,
 		HasSwimlanes: l.hasSwimlanes,
 		SliceColumns: cols,
 		SliceNames:   names,
 		Rows:         rows,
-		Connectors:   buildConnectors(l, sd, anchors),
+		Connectors:   buildConnectors(l, anchors),
 	}, nil
 }
 
-// elementAnchors gives each element of sd a CSS anchor name, unique on the
-// page because it starts with the document id. The name is made of the id
-// and a counter only, which makes it safe to insert as template.CSS.
-func elementAnchors(docID string, sd *ast.SubDoc) map[*ast.Element]template.CSS {
-	anchors := map[*ast.Element]template.CSS{}
-	for _, name := range sd.SliceOrder {
-		for _, elem := range sd.Slices[name].Elements {
-			anchors[elem] = template.CSS(fmt.Sprintf("--%s-%d", docID, len(anchors)+1))
+// elementAnchors gives each element of a timeline a CSS anchor name,
+// unique on the page because it starts with prefix. A slice named twice
+// in a timeline gets two sets of names, one per position. The name is made
+// of the prefix, built from the document id, and a counter only, which
+// makes it safe to insert as template.CSS.
+func elementAnchors(prefix string, l *layout) [][]template.CSS {
+	anchors := make([][]template.CSS, len(l.slices))
+	n := 0
+	for i, slice := range l.slices {
+		for range slice.Elements {
+			n++
+			anchors[i] = append(anchors[i], template.CSS(fmt.Sprintf("--%s-%d", prefix, n)))
 		}
 	}
 	return anchors
 }
 
 // rowIndex returns the position of the row holding elem, counted from the
-// top, with the row order of buildDocumentData.
+// top, with the row order of buildTimelineData.
 func rowIndex(l *layout, elem *ast.Element) int {
 	lanePos := func(lanes []string, lane string) int {
 		for i, s := range lanes {
@@ -380,10 +465,10 @@ func rowIndex(l *layout, elem *ast.Element) int {
 // positioning, so the HTML needs no script. The generator only knows
 // whether the connector goes down, up or stays in the same row, and picks the
 // diagonal to draw from that.
-func buildConnectors(l *layout, sd *ast.SubDoc, anchors map[*ast.Element]template.CSS) []connectorData {
+func buildConnectors(l *layout, anchors [][]template.CSS) []connectorData {
 	var connectors []connectorData
-	for _, name := range sd.SliceOrder {
-		elems := sd.Slices[name].Elements
+	for k, slice := range l.slices {
+		elems := slice.Elements
 		for i := 1; i < len(elems); i++ {
 			from, to := rowIndex(l, elems[i-1]), rowIndex(l, elems[i])
 			dir := "flat"
@@ -393,8 +478,8 @@ func buildConnectors(l *layout, sd *ast.SubDoc, anchors map[*ast.Element]templat
 				dir = "up"
 			}
 			connectors = append(connectors, connectorData{
-				From:      anchors[elems[i-1]],
-				To:        anchors[elems[i]],
+				From:      anchors[k][i-1],
+				To:        anchors[k][i],
 				Direction: dir,
 			})
 		}
@@ -402,18 +487,17 @@ func buildConnectors(l *layout, sd *ast.SubDoc, anchors map[*ast.Element]templat
 	return connectors
 }
 
-func buildElementRow(l *layout, sd *ast.SubDoc, anchors map[*ast.Element]template.CSS, class string, lane string, match func(*ast.Element) bool) rowData {
+func buildElementRow(l *layout, anchors [][]template.CSS, class string, lane string, match func(*ast.Element) bool) rowData {
 	var slices []rowSliceData
-	for _, name := range l.sliceOrder {
-		slice := sd.Slices[name]
+	for k, slice := range l.slices {
 		var elems []elementData
-		for _, elem := range slice.Elements {
+		for i, elem := range slice.Elements {
 			if match(elem) {
 				elems = append(elems, elementData{
 					CSSClass: "emlang-" + elem.Type.String(),
 					Name:     elem.Name,
-					GridCol:  elementIndex(slice, elem),
-					Anchor:   anchors[elem],
+					GridCol:  i + 1,
+					Anchor:   anchors[k][i],
 					Props:    buildProps(elem.Props),
 				})
 			}
@@ -428,19 +512,18 @@ func buildElementRow(l *layout, sd *ast.SubDoc, anchors map[*ast.Element]templat
 	}
 }
 
-func hasTests(sd *ast.SubDoc) bool {
-	for _, name := range sd.SliceOrder {
-		if len(sd.Slices[name].Tests) > 0 {
+func hasTests(slices []*ast.Slice) bool {
+	for _, slice := range slices {
+		if len(slice.Tests) > 0 {
 			return true
 		}
 	}
 	return false
 }
 
-func buildTestsRow(l *layout, sd *ast.SubDoc) (rowData, error) {
+func buildTestsRow(l *layout) (rowData, error) {
 	var slices []rowSliceData
-	for _, name := range l.sliceOrder {
-		slice := sd.Slices[name]
+	for _, slice := range l.slices {
 		var tests []testData
 		for _, tn := range slice.TestOrder {
 			test := slice.Tests[tn]

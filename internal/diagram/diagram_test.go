@@ -622,7 +622,7 @@ slices:
 	}
 
 	out := string(html)
-	id := documentID(contentHash(&ast.Document{RawSource: []byte(input)}), 0)
+	id := documentID(contentHash(&ast.Document{RawSource: []byte(input)}), 0) + "-1"
 
 	assertContains(t, out, `anchor-name: --`+id+`-1"`)
 	assertContains(t, out, `anchor-name: --`+id+`-5"`)
@@ -635,4 +635,112 @@ slices:
 	assertContains(t, out, fmt.Sprintf(`class="emlang-connector emlang-connector-down" style="--connector-from: --%s-1; --connector-to: --%s-2"`, id, id))
 	assertContains(t, out, fmt.Sprintf(`class="emlang-connector emlang-connector-flat" style="--connector-from: --%s-2; --connector-to: --%s-3"`, id, id))
 	assertContains(t, out, fmt.Sprintf(`class="emlang-connector emlang-connector-up" style="--connector-from: --%s-3; --connector-to: --%s-4"`, id, id))
+}
+
+const timelinesInput = `# Library
+slices:
+  Browse:
+    - t: Member/Catalog
+    - c: Search
+    - e: Search/Searched
+  Borrow:
+    - t: Member/Catalog
+    - c: Borrow
+    - e: Loan/Borrowed
+  Remind:
+    - e: Loan/Overdue
+    - t: Library/Job
+    - c: Remind
+  Rate:
+    - c: Rate
+    - e: Rating/Rated
+timelines:
+  Happy path:
+    - Browse
+    - Borrow
+  Late return:
+    - Borrow
+    - Remind
+  Later:
+`
+
+func TestTimelines(t *testing.T) {
+	out := generate(t, timelinesInput)
+	id := documentID(contentHash(&ast.Document{RawSource: []byte(timelinesInput)}), 0)
+
+	// One document, its comment, then one timeline per name and the
+	// implicit timeline, without a name.
+	assertOrder(t, out,
+		`<div id="`+id+`" class="emlang-document">`,
+		`<div class="emlang-comment emlang-document-comment">`,
+		`<div class="emlang-timeline">`, `<div class="emlang-timeline-name">Happy path</div>`,
+		`<div class="emlang-timeline-grid">`, `emlang-slicename">Browse<`, `emlang-slicename">Borrow<`,
+		`<div class="emlang-timeline">`, `<div class="emlang-timeline-name">Late return</div>`,
+		`emlang-slicename">Borrow<`, `emlang-slicename">Remind<`,
+		`<div class="emlang-timeline">`, `<div class="emlang-timeline-name">Later</div>`,
+		`<div class="emlang-timeline">`, `<div class="emlang-timeline-grid">`, `emlang-slicename">Rate<`,
+	)
+	if n := strings.Count(out, `<div class="emlang-timeline">`); n != 4 {
+		t.Errorf("got %d timelines, want 4", n)
+	}
+	if n := strings.Count(out, `<div class="emlang-timeline-name`); n != 3 {
+		t.Errorf("got %d timeline names, want 3", n)
+	}
+
+	// The CSS of each grid selects it by its position in the document,
+	// after the comment.
+	for k := 2; k <= 5; k++ {
+		assertContains(t, out, fmt.Sprintf(`#%s > .emlang-timeline:nth-child(%d) > .emlang-timeline-grid {`, id, k))
+	}
+	assertNotContains(t, out, `.emlang-timeline:nth-child(1)`)
+}
+
+func TestTimelineSwimlanes(t *testing.T) {
+	out := generate(t, timelinesInput)
+	grids := strings.Split(out, `<div class="emlang-timeline">`)[1:]
+	if len(grids) != 4 {
+		t.Fatalf("got %d timelines, want 4", len(grids))
+	}
+
+	// Each timeline shows only the swimlanes it uses, in document order.
+	happy := grids[0]
+	assertOrder(t, happy, `emlang-swimlane">Member<`, `emlang-swimlane">Search<`, `emlang-swimlane">Loan<`)
+	assertNotContains(t, happy, `emlang-swimlane">Library<`)
+	assertNotContains(t, happy, `emlang-swimlane">Rating<`)
+
+	late := grids[1]
+	assertOrder(t, late, `emlang-swimlane">Member<`, `emlang-swimlane">Library<`, `emlang-swimlane">Loan<`)
+	assertNotContains(t, late, `emlang-swimlane">Search<`)
+
+	// An empty timeline is one empty column.
+	later := grids[2]
+	assertContains(t, later, `<span class="emlang-slicename"></span>`)
+	assertNotContains(t, later, `emlang-swimlane`)
+}
+
+func TestTimelineSliceTwice(t *testing.T) {
+	input := `slices:
+  A:
+    - c: A
+    - e: A
+timelines:
+  Loop:
+    - A
+    - A
+`
+	out := generate(t, input)
+	id := documentID(contentHash(&ast.Document{RawSource: []byte(input)}), 0) + "-1"
+
+	// Each position of the slice has its own anchors and connector.
+	for i := 1; i <= 4; i++ {
+		if n := strings.Count(out, fmt.Sprintf(`anchor-name: --%s-%d"`, id, i)); n != 1 {
+			t.Errorf("anchor %d used %d times, want 1", i, n)
+		}
+	}
+	assertContains(t, out, fmt.Sprintf(`--connector-from: --%s-1; --connector-to: --%s-2"`, id, id))
+	assertContains(t, out, fmt.Sprintf(`--connector-from: --%s-3; --connector-to: --%s-4"`, id, id))
+	// Every slice is named, so there is no implicit timeline.
+	if n := strings.Count(out, `<div class="emlang-timeline">`); n != 1 {
+		t.Errorf("got %d timelines, want 1", n)
+	}
 }
