@@ -744,3 +744,25 @@ timelines:
 		t.Errorf("got %d timelines, want 1", n)
 	}
 }
+
+func TestTimelineComment(t *testing.T) {
+	input := `slices:
+  A:
+    - c: A
+timelines:
+  # The **main** path.
+  Happy path:
+    - A
+  Other:
+    - A
+`
+	out := generate(t, input)
+	assertOrder(t, out,
+		`<div class="emlang-timeline-name">Happy path</div>`,
+		`<div class="emlang-comment emlang-timeline-comment"><p>The <strong>main</strong> path.</p>`,
+		`<div class="emlang-timeline-grid">`,
+	)
+	if n := strings.Count(out, `<div class="emlang-comment emlang-timeline-comment">`); n != 1 {
+		t.Errorf("got %d timeline comments, want 1", n)
+	}
+}

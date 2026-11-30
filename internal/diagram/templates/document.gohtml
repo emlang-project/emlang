@@ -7,6 +7,9 @@
 {{- if .Name}}
 <div class="emlang-timeline-name">{{.Name}}</div>
 {{- end}}
+{{- if .Comment}}
+<div class="emlang-comment emlang-timeline-comment">{{.Comment}}</div>
+{{- end}}
 <div class="emlang-timeline-grid">
 {{- template "row-slicenames" .}}
 {{- range .Rows}}

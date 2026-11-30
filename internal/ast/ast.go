@@ -11,11 +11,12 @@ type SubDoc struct {
 
 // Timeline is a named list of slices, from the timelines key.
 type Timeline struct {
-	Name   string
-	Slices []*SliceRef // slices named by the timeline, in order; a name may repeat
-	File   string      // file that defines the timeline, set by the loader
-	Line   int         // source line of the timeline name (1-based)
-	Column int         // source column of the timeline name (1-based)
+	Name    string
+	Slices  []*SliceRef // slices named by the timeline, in order; a name may repeat
+	Comment string      // comment above the timeline name, without '#'
+	File    string      // file that defines the timeline, set by the loader
+	Line    int         // source line of the timeline name (1-based)
+	Column  int         // source column of the timeline name (1-based)
 }
 
 // SliceRef is a slice name listed in a timeline.

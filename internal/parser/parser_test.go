@@ -1292,3 +1292,29 @@ func TestParseTimelinesErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestParseTimelineComments(t *testing.T) {
+	input := `slices:
+  A:
+timelines:
+  # The main path.
+  # Second line.
+  Happy path:
+    - A
+
+  # Kept for later.
+  Later:
+  Other:
+`
+	doc, err := Parse(strings.NewReader(input))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	tls := doc.SubDocs[0].Timelines
+	want := []string{"The main path.\nSecond line.", "Kept for later.", ""}
+	for i, w := range want {
+		if tls[i].Comment != w {
+			t.Errorf("comment of %q = %q, want %q", tls[i].Name, tls[i].Comment, w)
+		}
+	}
+}
