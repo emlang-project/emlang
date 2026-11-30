@@ -609,3 +609,35 @@ slices:
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+func TestRootKeyOrder(t *testing.T) {
+	input := `# Library
+timelines:
+  Happy path:
+    - A
+  Later:
+slices:
+  A:
+    - command: A
+imports:
+  - shared.yaml
+`
+	want := `# Library
+imports:
+  - shared.yaml
+slices:
+  A:
+    - c: A
+timelines:
+  Happy path:
+    - A
+  Later:
+`
+	doc, err := parser.Parse(strings.NewReader(input))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if got := string(mustFormat(t, doc, Options{})); got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
