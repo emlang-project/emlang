@@ -1,7 +1,11 @@
 // Package diagram renders an Emlang document as an HTML fragment.
 //
-// Each YAML document becomes a CSS grid. Every element of a slice takes one
-// column. Rows hold, from top to bottom, the slice names, the triggers (one
+// Each YAML document becomes a block that holds its comment, then its
+// timelines. Each timeline holds its name and a CSS grid; the implicit
+// timeline comes last, without a name. A document without timelines has
+// a single timeline, the implicit one. The name and the comment sit
+// outside the grids, so they never widen a column. Every element of a
+// slice takes one column. Rows hold, from top to bottom, the slice names, the triggers (one
 // row per swimlane), the commands and views, the events and exceptions (one
 // row per swimlane), then the tests, each under its slice.
 //
@@ -33,4 +37,14 @@
 // The HTML id of each document is derived from a hash of the source and
 // of the files it imports, so several diagrams on one page don't share ids
 // or styles.
+// Only the document has an id. The CSS of a grid selects it by the
+// position of its timeline in the document, and anchor names add that
+// position to the document id.
+//
+// A timeline shows only the swimlanes it uses, but in the order of the
+// whole document, so that a swimlane keeps its place from one timeline to
+// the next. A slice may appear in several timelines, or twice in one, so
+// the layout works on positions, not slice names, and anchor names are
+// numbered per grid.
+
 package diagram

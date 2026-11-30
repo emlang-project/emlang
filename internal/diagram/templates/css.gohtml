@@ -36,6 +36,7 @@
         display: inline-flex;
         flex-direction: column;
         gap: 2em;
+        min-width: 100%;
     }
 
     .emlang-document {
@@ -43,10 +44,27 @@
             box-sizing: border-box;
         }
 
-        display: inline-grid;
+        display: flex;
+        flex-direction: column;
         font-family: var(--diagram-font-family), system-ui;
-        isolation: isolate;
-        position: relative;
+        min-width: 100%;
+
+        .emlang-timeline {
+            display: flex;
+            flex-direction: column;
+            min-width: 100%;
+        }
+
+        .emlang-timeline + .emlang-timeline {
+            margin-top: 2em;
+        }
+
+        .emlang-timeline-grid {
+            align-self: flex-start;
+            display: grid;
+            isolation: isolate;
+            position: relative;
+        }
 
         .emlang-row {
             display: contents;
@@ -189,7 +207,13 @@
         }
 
         .emlang-document-comment {
-            padding: 0.5em;
+            padding: 0.5em 0;
+        }
+
+        .emlang-timeline-name {
+            font-size: 2.5em;
+            font-weight: normal;
+            padding: 0.5em 0;
         }
 
         /* A connector box spans from the middle of the first line of text of

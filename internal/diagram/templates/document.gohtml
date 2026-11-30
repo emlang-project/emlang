@@ -2,6 +2,12 @@
 {{- if .Comment}}
 <div class="emlang-comment emlang-document-comment">{{.Comment}}</div>
 {{- end}}
+{{- range .Timelines}}
+<div class="emlang-timeline">
+{{- if .Name}}
+<div class="emlang-timeline-name">{{.Name}}</div>
+{{- end}}
+<div class="emlang-timeline-grid">
 {{- template "row-slicenames" .}}
 {{- range .Rows}}
 {{- if eq .Class "emlang-row-tests"}}
@@ -16,5 +22,8 @@
 {{- else if eq .Direction "up"}}<svg viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0"/></svg>
 {{- else}}<svg viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="50" x2="100" y2="50"/></svg>
 {{- end}}</div>
+{{- end}}
+</div>
+</div>
 {{- end}}
 </div>{{end}}

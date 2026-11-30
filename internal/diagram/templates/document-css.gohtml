@@ -1,5 +1,7 @@
 {{define "document-css"}}
-    #{{.ID}} {
+{{- $id := .ID}}
+{{- range .Timelines}}
+    #{{$id}} > .emlang-timeline:nth-child({{.ChildIndex}}) > .emlang-timeline-grid {
         grid-template-columns: repeat({{.TotalColumns}}, minmax(min-content, auto));
 
         .emlang-row {
@@ -11,3 +13,4 @@
         }
     }
 {{end}}
+{{- end}}
