@@ -766,3 +766,61 @@ timelines:
 		t.Errorf("got %d timeline comments, want 1", n)
 	}
 }
+
+func TestTimelineTestsShownOnce(t *testing.T) {
+	input := `slices:
+  A:
+    steps:
+      - c: A
+    tests:
+      TestA:
+        then:
+          - e: A
+  B:
+    steps:
+      - c: B
+    tests:
+      TestB:
+        then:
+          - e: B
+timelines:
+  First:
+    - A
+    - A
+  Second:
+    - A
+    - B
+  Third:
+    - B
+---
+slices:
+  A:
+    steps:
+      - c: A
+    tests:
+      TestA:
+        then:
+          - e: A
+`
+	out := generate(t, input)
+	docs := strings.Split(out, `class="emlang-document"`)[1:]
+	if len(docs) != 2 {
+		t.Fatalf("got %d documents, want 2", len(docs))
+	}
+	grids := strings.Split(docs[0], `<div class="emlang-timeline">`)[1:]
+	if len(grids) != 3 {
+		t.Fatalf("got %d timelines, want 3", len(grids))
+	}
+
+	// A slice shows its tests the first time it is drawn, even when a
+	// timeline names it twice.
+	if n := strings.Count(grids[0], `<span>TestA</span>`); n != 1 {
+		t.Errorf("First: got TestA %d times, want 1", n)
+	}
+	assertNotContains(t, grids[1], `<span>TestA</span>`)
+	assertContains(t, grids[1], `<span>TestB</span>`)
+	// A timeline whose slices were all drawn before has no tests row.
+	assertNotContains(t, grids[2], `emlang-row-tests`)
+	// A document separated by --- draws its own tests.
+	assertContains(t, docs[1], `<span>TestA</span>`)
+}

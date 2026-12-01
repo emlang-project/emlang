@@ -6,6 +6,7 @@ import (
 	"embed"
 	"fmt"
 	"html/template"
+	"slices"
 	"sort"
 
 	"github.com/emlang-project/emlang/internal/ast"
@@ -323,10 +324,11 @@ func (g *Generator) buildDiagramData(doc *ast.Document) (diagramData, error) {
 			first = 2
 		}
 		order := documentLanes(sd)
+		drawn := map[*ast.Slice]bool{}
 		for k, tl := range timelines(sd) {
 			// Anchor names start with the document id and the position of
 			// the timeline, so they are unique on the page.
-			t, err := buildTimelineData(fmt.Sprintf("%s-%d", d.ID, k+1), tl, order)
+			t, err := buildTimelineData(fmt.Sprintf("%s-%d", d.ID, k+1), tl, order, drawn)
 			if err != nil {
 				return diagramData{}, err
 			}
@@ -342,8 +344,18 @@ func (g *Generator) buildDiagramData(doc *ast.Document) (diagramData, error) {
 	}, nil
 }
 
-func buildTimelineData(prefix string, tl timeline, order laneOrder) (timelineData, error) {
+// buildTimelineData builds the grid of one timeline. drawn holds the
+// slices that earlier grids of the document have drawn: a slice shows its
+// tests only the first time it is drawn. buildTimelineData adds the
+// slices of tl to drawn.
+func buildTimelineData(prefix string, tl timeline, order laneOrder, drawn map[*ast.Slice]bool) (timelineData, error) {
 	l := computeLayout(tl.slices, order)
+
+	withTests := make([]bool, len(l.slices))
+	for i, slice := range l.slices {
+		withTests[i] = !drawn[slice] && len(slice.Tests) > 0
+		drawn[slice] = true
+	}
 
 	comment, err := renderComment(tl.comment)
 	if err != nil {
@@ -410,8 +422,8 @@ func buildTimelineData(prefix string, tl timeline, order laneOrder) (timelineDat
 	}
 
 	// Tests row
-	if hasTests(l.slices) {
-		row, err := buildTestsRow(l)
+	if slices.Contains(withTests, true) {
+		row, err := buildTestsRow(l, withTests)
 		if err != nil {
 			return timelineData{}, err
 		}
@@ -520,19 +532,16 @@ func buildElementRow(l *layout, anchors [][]template.CSS, class string, lane str
 	}
 }
 
-func hasTests(slices []*ast.Slice) bool {
-	for _, slice := range slices {
-		if len(slice.Tests) > 0 {
-			return true
-		}
-	}
-	return false
-}
-
-func buildTestsRow(l *layout) (rowData, error) {
-	var slices []rowSliceData
-	for _, slice := range l.slices {
+// buildTestsRow builds the tests row of a timeline. Only the slices at the
+// positions where withTests is true show their tests.
+func buildTestsRow(l *layout, withTests []bool) (rowData, error) {
+	var cells []rowSliceData
+	for i, slice := range l.slices {
 		var tests []testData
+		if !withTests[i] {
+			cells = append(cells, rowSliceData{})
+			continue
+		}
 		for _, tn := range slice.TestOrder {
 			test := slice.Tests[tn]
 			comment, err := renderComment(test.Comment)
@@ -550,12 +559,12 @@ func buildTestsRow(l *layout) (rowData, error) {
 				Then:     buildTestElements(test.Then),
 			})
 		}
-		slices = append(slices, rowSliceData{Tests: tests})
+		cells = append(cells, rowSliceData{Tests: tests})
 	}
 	return rowData{
 		Class:        "emlang-row-tests",
 		HasSwimlanes: l.hasSwimlanes,
-		Slices:       slices,
+		Slices:       cells,
 	}, nil
 }
 
