@@ -45,6 +45,8 @@
 // whole document, so that a swimlane keeps its place from one timeline to
 // the next. A slice may appear in several timelines, or twice in one, so
 // the layout works on positions, not slice names, and anchor names are
-// numbered per grid.
+// numbered per grid. Its tests belong to the slice, not to a timeline:
+// they are shown only the first time the document draws the slice, in
+// the order of the grids, so that they are not repeated.
 
 package diagram
