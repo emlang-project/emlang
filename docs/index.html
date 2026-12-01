@@ -341,6 +341,56 @@
                 </div>
 
                 <div class="carousel-item">
+                    <div class="carousel-title">Several Paths with Timelines <a class="open-in-editor" href="#">Try it live</a></div>
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <pre><code><span class="hljs-attr">slices:</span>
+  <span class="hljs-attr">Search books:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Member / Catalog</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">Search books</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Search / Books searched</span>
+  <span class="hljs-attr">Borrow book:</span>
+    <span class="hljs-attr">steps:</span>
+      - <span class="hljs-attr">t:</span> <span class="hljs-string">Member / Catalog</span>
+      - <span class="hljs-attr">c:</span> <span class="hljs-string">Borrow book</span>
+      - <span class="hljs-attr">e:</span> <span class="hljs-string">Loan / Book borrowed</span>
+    <span class="hljs-attr">tests:</span>
+      <span class="hljs-attr">Only available copies:</span>          <span class="hljs-comment"># shown once, under its first timeline</span>
+        <span class="hljs-attr">given:</span>
+          - <span class="hljs-attr">e:</span> <span class="hljs-string">Loan / Book borrowed</span>
+        <span class="hljs-attr">when:</span>
+          - <span class="hljs-attr">c:</span> <span class="hljs-string">Borrow book</span>
+        <span class="hljs-attr">then:</span>
+          - <span class="hljs-attr">x:</span> <span class="hljs-string">No copy available</span>
+  <span class="hljs-attr">Return book:</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Member / My loans</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">Return book</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Loan / Book returned</span>
+  <span class="hljs-attr">Send reminder:</span>                      <span class="hljs-comment"># processor pattern</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Loan / Loan overdue</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Library / Reminder job</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">Send reminder</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Loan / Reminder sent</span>
+  <span class="hljs-attr">Rate book:</span>                          <span class="hljs-comment"># named by no timeline: drawn last</span>
+    - <span class="hljs-attr">t:</span> <span class="hljs-string">Member / My loans</span>
+    - <span class="hljs-attr">c:</span> <span class="hljs-string">Rate book</span>
+    - <span class="hljs-attr">e:</span> <span class="hljs-string">Rating / Book rated</span>
+
+<span class="hljs-attr">timelines:</span>
+  <span class="hljs-comment"># The member returns the book on time.</span>
+  <span class="hljs-attr">Happy path:</span>
+    - <span class="hljs-string">Search books</span>
+    - <span class="hljs-string">Borrow book</span>
+    - <span class="hljs-string">Return book</span>
+  <span class="hljs-attr">Late return:</span>                        <span class="hljs-comment"># shares its first slices</span>
+    - <span class="hljs-string">Search books</span>
+    - <span class="hljs-string">Borrow book</span>
+    - <span class="hljs-string">Send reminder</span>
+    - <span class="hljs-string">Return book</span></code></pre>
+                    </div>
+                </div>
+
+                <div class="carousel-item">
                     <div class="carousel-title">Invoice Generation <a class="open-in-editor" href="#">Try it live</a></div>
                     <div class="code-wrapper">
                         <button class="copy-btn" onclick="copyCode(this)">Copy</button>
@@ -387,6 +437,7 @@
                     <span class="indicator active" onclick="goToSlide(0)"></span>
                     <span class="indicator" onclick="goToSlide(1)"></span>
                     <span class="indicator" onclick="goToSlide(2)"></span>
+                    <span class="indicator" onclick="goToSlide(3)"></span>
                 </div>
             </div>
         </div>
